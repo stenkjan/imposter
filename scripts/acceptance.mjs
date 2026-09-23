@@ -228,6 +228,23 @@ const rematch = await act(host, { type: 'restart' })
 check('Neustart landet in der Lobby', rematch.stage === 'lobby' && rematch.round === null)
 check('Punkte zurueck auf null', rematch.players.every((p) => p.score === 0))
 
+// Der Umweg ueber die Lobby darf nicht heissen, dass man den Abend neu
+// organisiert: derselbe Code, dieselbe Runde Leute, und jedes Handy bleibt mit
+// seinem alten Token drin. Muesste einer neu beitreten, waere die Lobby zwar
+// da, aber der Tisch trotzdem neu einzuladen.
+check('derselbe Raumcode', rematch.code === code, `${code} -> ${rematch.code}`)
+const stillSeated = []
+for (const p of players) stillSeated.push(await snapshot(p))
+check(
+  'jedes Handy ist ohne neuen Beitritt noch drin',
+  stillSeated.every((v) => v.code === code && v.stage === 'lobby' && v.players.length === 5),
+  JSON.stringify(stillSeated.map((v) => v.error ?? `${v.code}/${v.stage}/${v.players.length}`)),
+)
+check(
+  'der alte Einladungslink zeigt denselben Tisch',
+  (await (await fetch(`${BASE}/api/room?code=${code}`)).json()).players?.length === 5,
+)
+
 // Genau das war vorher gesperrt: der Neustart sprang direkt in die naechste
 // Partie, und Uhr, Rundenzahl, Aufstellung und Beitritt blieben zu.
 const seating = rematch.players.map((p) => p.id)
@@ -257,6 +274,12 @@ await act(host, { type: 'order', order: seating })
 await act(host, { type: 'settings', settings: { ...retimed.settings, rounds: 2, timerSeconds: 0 } })
 const restarted = await act(host, { type: 'start' })
 check('und dann startet die neue Partie', restarted.round.phase === 'reveal')
+check(
+  'mit genau der Besetzung von vorher',
+  restarted.players.map((p) => p.id).join() === seating.join(),
+  JSON.stringify(restarted.players.map((p) => p.name)),
+)
+check('und als neue Partie gezaehlt', Boolean(restarted.gameId) && restarted.gameId !== view.gameId)
 // Der Fehler aus dem Livetest: die neue Partie erbte die Bereitmeldungen der
 // alten, stand sofort auf 5/5 und kam trotzdem nie aus dem Warten heraus.
 check('niemand ist vorab bereit', restarted.players.every((p) => !p.ready))

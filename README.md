@@ -75,6 +75,10 @@ Auf Vercel ist dieser Fallback gesperrt – dort sind fehlende Credentials ein F
     ein neues Handy kommt rein. Wer die Karte schon hatte, merkt sich das Spiel
     über die Pause hinweg, damit die Rotation nicht bei null anfängt.
 
+    Es bleibt derselbe Raum: derselbe Code, dieselben Leute, dasselbe Token auf
+    jedem Handy. Niemand muss neu beitreten, der alte Einladungslink führt
+    weiterhin an denselben Tisch, und drei Taps später läuft die nächste Partie.
+
 ## Punkte
 
 Jede Zeile ist in den Einstellungen einstellbar; 0 schaltet sie ab.
