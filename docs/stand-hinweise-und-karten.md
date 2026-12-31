@@ -1,7 +1,7 @@
 # Stand: Imposter-Hinweise und neutrale Rollenkarten
 
-Stand vom 31.12.2026. Diese Datei liegt auf dem Zweig von PR #3 und kommt mit dessen
-Merge nach `master`.
+Stand vom 31.12.2026, geschrieben unmittelbar vor dem Merge von PR #3. Diese Datei
+kommt mit diesem Merge nach `master`.
 
 ## Ziel
 
@@ -26,8 +26,9 @@ Der Vercel-Produktions-Deploy meldet laut GitHub-Status Erfolg.
 - `scripts/rules.mjs` (47 Checks), `scripts/acceptance.mjs` (83 Checks, lokal gegen den
   Dev-Server), `README.md`
 
-**Neutrale Karten – PR #3, Entwurf, nicht gemergt.** Commit `2ef7b29` auf
-`claude/zealous-galileo-maqwsd`.
+**Neutrale Karten – PR #3, auf Jans Ansage „Alles mergen" per Rebase nach `master`.**
+Auf `master` der Commit „Beide Rollenkarten schwarz-weiss statt rot" (auf dem Zweig war
+es `2ef7b29`; der Rebase vergibt eine neue Kennung).
 
 - `src/styles.css` – roter Schleier und roter Rahmen entfernt; beide Bilder
   `grayscale(1)`, Imposter `brightness(1.55)`, Zivilist `brightness(0.9)`
@@ -37,7 +38,18 @@ Der Vercel-Produktions-Deploy meldet laut GitHub-Status Erfolg.
 
 ## Offen
 
-1. **Jans Antwort: PR #3 mergen?** Screenshot wurde geschickt, die Frage ist gestellt.
+1. **PR #1 ist noch offen und lässt sich nicht mergen.** Er stammt vom 19.09.2026 aus
+   einer anderen Sitzung (Zweig `claude/player-count-nrlwuu`), GitHub meldet Konflikte,
+   ein Probe-Merge gegen `master` kollidiert in 11 Dateien. Er bringt fünf Dinge:
+   - abgelaufene Uhr = Sieg für die Imposter – fehlt auf `master`
+   - „Nochmal spielen" führt zurück in die Lobby – fehlt auf `master`
+   - wer mitten im Spiel weggeht, ist wirklich weg – fehlt auf `master`
+   - Nachbarwort als Hinweis – ist mit PR #2 schon da, in anderer Bauart
+   - die Rolle färbt den Raum (rot für Zivilisten) – widerspricht dem Wunsch nach
+     neutralen Karten
+
+   Jan muss entscheiden: die drei fehlenden Dinge neu auf `master` aufsetzen und PR #1
+   schließen, oder liegen lassen.
 2. **`npm run test:live` gegen die Produktion** – von der Cloud-Sitzung aus nicht
    möglich, muss lokal laufen.
 3. **Wort-Leck bei „Letzte Chance"** (bestand schon vorher, nicht angefasst): in
@@ -61,7 +73,8 @@ Der Vercel-Produktions-Deploy meldet laut GitHub-Status Erfolg.
   das Zivilisten-Bild grau; ohne Angleichung verrät der Schein vom Handy die Rolle.
 - **Kartenrückseite und App-Hintergrund behalten den roten Akzent** – für alle gleich.
 - **Gemergt wird nur auf ausdrückliche Ansage.** „Gleich mergen" galt dem
-  Hinweis-Update, nicht PR #3.
+  Hinweis-Update, „Alles mergen" PR #3. PR #1 war damit nicht zu machen (Konflikte) und
+  braucht eine eigene Entscheidung.
 - **Merge per Rebase**, damit `master` linear bleibt wie bisher.
 
 ## Fallstricke
@@ -81,5 +94,5 @@ Der Vercel-Produktions-Deploy meldet laut GitHub-Status Erfolg.
 
 ## Nächster Schritt
 
-Sagt Jan ja: PR #3 bereit melden, per Rebase mergen, danach den Vercel-Status des
-neuen `master`-Commits prüfen.
+Jans Entscheidung zu PR #1 einholen (siehe „Offen", Punkt 1). Vorher einmal nachsehen,
+ob der Vercel-Status des obersten `master`-Commits Erfolg meldet.
