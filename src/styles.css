@@ -1258,39 +1258,23 @@ ul {
 /*
  * Both role cards have to throw the same light. The imposter artwork is a wall
  * of fire and the civilian one is cool grey, which in a live round told the
- * table who was who from two metres away — before anyone had said a word. So
- * the fire is pulled down, the civilian side is washed the same red, and the
- * two end up within a few points of each other on every channel. The
- * treatment is deliberately not symmetrical: matching the *result* is the
- * point, not applying the same numbers to both.
+ * table who was who from two metres away — before anyone had said a word.
+ *
+ * The first answer was to wash both red. That hid the difference, but it made
+ * every card look like the imposter's: red is the one colour at this table
+ * that already means something. So both are now drawn in black and white,
+ * which is neutral by construction — no channel can differ when there is only
+ * one. What is left to match is brightness: red carries little luminance, so
+ * the fire comes out dark and is lifted, while the civilian picture with its
+ * white speech bubbles is pulled down to meet it. The numbers are not
+ * symmetrical on purpose; matching the *result* is the point.
  */
-.face.front.imposter,
-.face.front.civilian {
-  border-color: rgba(240, 79, 106, 0.5);
-}
-
 .face.front.imposter .art {
-  filter: saturate(0.55);
+  filter: grayscale(1) brightness(1.55);
 }
 
 .face.front.civilian .art {
-  filter: saturate(0.9) brightness(0.86);
-}
-
-.face.front::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: var(--card-wash);
-}
-
-.face.front.imposter {
-  --card-wash: rgba(168, 40, 56, 0.3);
-}
-
-.face.front.civilian {
-  --card-wash: rgba(168, 40, 56, 0.56);
+  filter: grayscale(1) brightness(0.9);
 }
 
 .face.front .art {

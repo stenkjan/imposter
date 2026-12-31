@@ -183,10 +183,15 @@ abgesichert. Erreichbar vom Startmenü und von jedem Endstand.
 
 **Beide Rollenkarten werfen dasselbe Licht.** Das Imposter-Bild ist eine Wand aus
 Feuer, das Zivilisten-Bild kühles Grau – im Livetest verriet der Schein vom Handy die
-Rolle, bevor jemand ein Wort gesagt hatte. Also wird das Feuer heruntergezogen, die
-Zivilisten-Karte bekommt denselben roten Schleier, und Rahmen wie Rollenzeile sind auf
-beiden Seiten identisch. Über die obere Kartenhälfte gemittelt liegen die beiden jetzt
-rund 13 statt 60 Punkte pro Kanal auseinander.
+Rolle, bevor jemand ein Wort gesagt hatte. Die erste Antwort war ein roter Schleier über
+beiden Karten. Der verbarg den Unterschied, ließ aber jede Karte wie die des Imposters
+aussehen: Rot ist an diesem Tisch die eine Farbe, die schon etwas bedeutet. Jetzt sind
+beide Bilder schwarz-weiß – ohne Farbe kann kein Kanal mehr abweichen. Übrig bleibt die
+Helligkeit, und die wird angeglichen: das Feuer wird angehoben, weil Rot wenig Licht
+trägt, die Zivilisten-Karte mit ihren weißen Sprechblasen etwas gedämpft. Rahmen und
+Rollenzeile sind auf beiden Seiten identisch. Über die obere Kartenhälfte gemittelt
+liegen die beiden jetzt rund 2 Punkte pro Kanal auseinander – mit dem Schleier waren es
+13 bis 19, ganz ohne Behandlung 60.
 
 **Eine Uhr pro Wortrunde, und sie gehört dem Server.** `round.deadlineAt` ist ein
 Zeitpunkt, kein Restwert: jedes Handy zählt auf denselben Moment herunter, ein Reload

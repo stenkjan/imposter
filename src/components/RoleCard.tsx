@@ -8,8 +8,8 @@ import { Avatar } from './ui'
  * one button below. Pressing it flips the card to the artwork for your role.
  *
  * Both sides are built to look the same from across the table: one card back,
- * the same frame and the same wash of colour over either picture, and a role
- * line in the same weight whichever it says. In a live round the glow off
+ * the same frame, both pictures in black and white at matched brightness, and
+ * a role line in the same weight whichever it says. In a live round the glow off
  * somebody's screen was giving the game away long before they spoke.
  *
  * An imposter with a hint word gets the civilian's layout on purpose — a big
