@@ -1,7 +1,8 @@
 /**
  * Abnahmelauf gegen eine laufende Instanz: spielt eine komplette Online-Partie
  * durch und prüft dabei die Dinge, die man beim Klicken nicht sieht — dass der
- * Imposter das Wort nie geschickt bekommt, dass eine Stimme niemanden verrät,
+ * Imposter das Wort nie geschickt bekommt und die Zivilisten seinen Hinweis
+ * nicht, dass eine Stimme niemanden verrät,
  * dass nur der Gastgeber die Runde taktet und dass der Stream wirklich pusht.
  *
  *   npm run test:live                     # gegen die Produktion
@@ -79,7 +80,7 @@ await act(host, {
   type: 'settings',
   settings: {
     imposters: 1,
-    hintForImposter: true,
+    imposterHint: 'word',
     rounds: 2,
     timerSeconds: 0,
     lastChance: true,
@@ -116,6 +117,20 @@ check('Imposter bekommt kein Wort', imposters.every((v) => v.round.word === null
 check('Imposter sieht die Kategorie', imposters.every((v) => v.round.category))
 const words = new Set(cards.filter((v) => !v.round.imposter).map((v) => v.round.word))
 check('Zivilisten teilen ein Wort', words.size === 1, [...words].join('/'))
+check(
+  'Imposter bekommt ein aehnliches Wort',
+  imposters.every((v) => typeof v.round.hint === 'string' && v.round.hint.length > 0),
+)
+check(
+  'der Hinweis ist nicht das Wort',
+  imposters.every((v) => !words.has(v.round.hint)),
+  imposters.map((v) => v.round.hint).join('/'),
+)
+// Ein Zivilist, der den Hinweis kennt, hoert ihn aus dem Imposter heraus.
+check(
+  'Zivilisten bekommen den Hinweis nicht',
+  cards.filter((v) => !v.round.imposter).every((v) => v.round.hint === null),
+)
 check('Imposter-Liste verborgen', cards.every((v) => v.round.imposterIds === null))
 
 // --------------------------------------------------------------- play
@@ -131,6 +146,7 @@ check(
 let roundsPlayed = 0
 let secrecyChecked = false
 let scoreSecrecyChecked = false
+let hintSecrecyChecked = false
 
 for (let game = 0; game < 2; game++) {
   for (;;) {
@@ -177,6 +193,13 @@ for (let game = 0; game < 2; game++) {
       check('direkt abstimmen springt in die Abstimmung', view.round.phase === 'vote')
     }
     if (view.round.phase === 'lastChance') {
+      if (!hintSecrecyChecked) {
+        // Die Imposter stehen jetzt fest, geraten wird aber noch.
+        const outsider = players.find((p) => !view.round.imposterIds.includes(p.playerId))
+        const peek = await snapshot(outsider)
+        check('der Hinweis bleibt bis nach dem Raten verborgen', peek.round.hint === null)
+        hintSecrecyChecked = true
+      }
       view = await act(host, { type: 'lastChance', correct: false })
     }
     if (view.round.phase === 'roundEnd') break
@@ -189,6 +212,7 @@ for (let game = 0; game < 2; game++) {
       view.round.imposterIds !== null &&
       view.round.word !== null,
   )
+  check(`Runde ${roundsPlayed} zeigt allen den Hinweis`, typeof view.round.hint === 'string')
 
   view = await act(host, { type: 'nextRound' })
   if (view.round.phase === 'gameEnd') break
@@ -273,6 +297,57 @@ await act(lobby, {
 })
 lineup = await act(lobby, { type: 'start' })
 check('die Aufstellung ist die Reihenfolge', lineup.round.order.join() === wanted.join())
+
+// --------------------------------------------------------------- hint levels
+
+section('Hinweis-Stufen')
+/**
+ * Einstellungen sind nur in der Lobby aenderbar, also bekommt jede Stufe
+ * ihren eigenen Raum. Zurueck kommt, was der Server gespeichert hat, und die
+ * Karte, die der Imposter dann in der Hand haelt.
+ */
+async function imposterCardWith(label, settings) {
+  const owner = await post('/api/room', { op: 'create', name: `Stufe ${label}`, lang: 'de' })
+  const seats = [owner]
+  for (const name of ['Xaver', 'Yvonne']) {
+    seats.push(await post('/api/room', { op: 'join', code: owner.code, name }))
+  }
+  const defaults = (await snapshot(owner)).settings
+  const stored = (await act(owner, { type: 'settings', settings: { ...defaults, ...settings } }))
+    .settings
+  await act(owner, { type: 'start' })
+  const hands = []
+  for (const p of seats) hands.push(await snapshot(p))
+  return { defaults, stored, card: hands.find((v) => v.round.imposter)?.round }
+}
+
+const onlyCategory = await imposterCardWith('K', { imposterHint: 'category' })
+check('ein neuer Raum startet mit dem aehnlichen Wort', onlyCategory.defaults.imposterHint === 'word')
+check(
+  'Stufe Kategorie: Kategorie ja, Wort nein',
+  Boolean(onlyCategory.card?.category) && onlyCategory.card?.hint === null,
+  JSON.stringify(onlyCategory.card),
+)
+
+const nothing = await imposterCardWith('A', { imposterHint: 'none' })
+check(
+  'Stufe Aus: weder Kategorie noch Wort',
+  nothing.card?.category === null && nothing.card?.hint === null,
+  JSON.stringify(nothing.card),
+)
+
+// Ein Handy mit altem Code im Cache schickt noch den Schalter von frueher.
+const legacyOff = await imposterCardWith('alt-aus', {
+  imposterHint: undefined,
+  hintForImposter: false,
+})
+check('alter Schalter "aus" bleibt aus', legacyOff.stored.imposterHint === 'none')
+const legacyOn = await imposterCardWith('alt-an', { imposterHint: undefined, hintForImposter: true })
+check(
+  'alter Schalter "an" bekommt das aehnliche Wort',
+  legacyOn.stored.imposterHint === 'word' && typeof legacyOn.card?.hint === 'string',
+  JSON.stringify(legacyOn.stored),
+)
 
 // --------------------------------------------------------------- the clock
 

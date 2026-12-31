@@ -32,13 +32,15 @@ npm run test:live -- http://localhost:5173   # ... oder gegen den Dev-Server
 
 `scripts/rules.mjs` prüft die Regeln selbst, mit geseedetem Zufall und ohne Netz:
 dass dreimal hintereinander Imposter selten bleibt, dass der Imposter nicht ständig
-anfangen oder abschließen muss, dass die Uhr weiterläuft statt neu zu starten und
-dass kein Punkt auf einem Konto landet, bevor die Runde vorbei ist. Es lädt die
+anfangen oder abschließen muss, dass die Uhr weiterläuft statt neu zu starten,
+dass kein Punkt auf einem Konto landet, bevor die Runde vorbei ist, und dass jedes
+Wort der Bank einen brauchbaren Imposter-Hinweis hat. Es lädt die
 TypeScript-Module über Vites SSR-Loader und braucht deshalb keinen Testrunner.
 
 `scripts/acceptance.mjs` spielt eine komplette Online-Partie durch und prüft dabei
 das, was man beim Klicken nicht sieht: dass der Imposter das Wort nie geschickt
-bekommt, dass eine abgegebene Stimme ihr Ziel nicht verrät, dass nur der Gastgeber
+bekommt und die Zivilisten seinen Hinweis nicht, dass eine abgegebene Stimme ihr
+Ziel nicht verrät, dass nur der Gastgeber
 die Runde taktet, dass eine neue Partie nicht die Bereit-Meldungen der alten erbt,
 dass ein abgesprungenes Handy seinen Platz zurückbekommt und dass der Stream
 innerhalb einer Sekunde pusht.
@@ -54,7 +56,7 @@ Auf Vercel ist dieser Fallback gesperrt – dort sind fehlende Credentials ein F
 1. **Startmenü** – Sprache, dann Spielart wählen.
 2. **Aufstellung** – die Reihenfolge der Liste ist die Reihenfolge am Tisch; Pfeile
    stellen um. Online macht das der Gastgeber in der Lobby.
-3. **Einstellungen** – Anzahl Imposter, Kategorie-Hinweis, Runden, Uhr (1–5 Minuten),
+3. **Einstellungen** – Anzahl Imposter, Hinweis für den Imposter, Runden, Uhr (1–5 Minuten),
    „Letzte Chance", Reihenfolge, Fairness, Punkte, Wortkategorien. Online stellt das
    der Gastgeber.
 4. **Karten** – jede:r deckt einmal auf.
@@ -83,6 +85,34 @@ in der Runde steigt, würde verraten, wer richtig getippt hat – deshalb sammel
 ihre Punkte in `round.earned` und schreibt sie erst am Rundenende gut. Die Wertung zeigt
 dann neben jedem Namen, was die Runde eingebracht hat.
 
+## Der Hinweis für den Imposter
+
+Nur die Kategorie zu kennen war zu wenig: wer bei „Tiere" als Zweiter dran ist, rät
+blind. Deshalb hat jedes der 200 Wörter einen **Nachbarn**, den der Imposter statt des
+Wortes sieht – „Nashorn" für „Elefant", „Eislaufen" für „Eishockey", „Dirndl" für
+„Lederhose".
+
+Der Nachbar ist ein Geschwister, kein Synonym. Er soll so nah sein, dass ein Hinweis,
+der auf ihn passt, meist auch auf das echte Wort passt, und so weit weg, dass mehrere
+Wörter in Frage kommen. „Rüssel" wäre die Lösung mit Umweg, „Nashorn" sagt nur: groß,
+grau, Afrika.
+
+| Stufe | Der Imposter sieht |
+|---|---|
+| **Wort** (Standard) | Kategorie und den Nachbarn |
+| Kategorie | nur die Kategorie – das Spiel von früher |
+| Aus | nichts |
+
+Zwei Regeln prüft `npm run test:rules` für die ganze Bank: kein Hinweis enthält sein
+Wort oder steckt in ihm („Minigolf" für „Golf" fiele durch), und kein Hinweis ist
+selbst ein Wort der Bank – sonst bekäme der Tisch in einer späteren Runde als
+Geheimwort, was der Imposter gerade erst auf der Karte hatte. Die Rundenwertung zeigt
+den Hinweis allen; vorher kennt ihn nur der Imposter, denn ein Zivilist, der ihn
+wüsste, würde ihn aus jedem Satz heraushören.
+
+Wer die alte Einstellung „Hinweis an" gespeichert hat, landet automatisch auf *Wort*;
+nur ein bewusstes „aus" bleibt aus.
+
 ## Weniger Zufall
 
 Reiner Zufall ist oft genug unfair, dass es am Tisch auffällt. Drei Stellschrauben,
@@ -104,7 +134,7 @@ alle abschaltbar:
 ```
 src/
   game/state.ts      reine, serialisierbare Spiellogik (Reducer, kein React)
-  game/words.ts      Wortbank, jedes Wort als de/en-Paar
+  game/words.ts      Wortbank, jedes Wort als de/en-Paar mit Imposter-Hinweis
   game/i18n.ts       Übersetzungen, typsicher über den deutschen Schlüsselsatz
   online/protocol.ts Wire-Format, von Client und API geteilt
   online/client.ts   fetch-Wrapper und der EventSource-Hook
@@ -127,8 +157,9 @@ die API für den Online-Raum. Er kennt weder DOM noch Zufall zur Laufzeit – Ru
 erzeugt `makeRound()` und gibt sie als Action hinein.
 
 **Was ein Gerät erfahren darf**, entscheidet `viewFor()` auf dem Server: der Imposter
-bekommt das Wort gar nicht erst geschickt, und wer rausgewählt wird, deckt nur die
-eigene Rolle auf – nie die der anderen. Abstimmungen liegen in einem Redis-Hash,
+bekommt das Wort gar nicht erst geschickt, sein Hinweis geht bis zur Rundenwertung an
+niemanden sonst, und wer rausgewählt wird, deckt nur die eigene Rolle auf – nie die
+der anderen. Abstimmungen liegen in einem Redis-Hash,
 Bereit-Meldungen in einem Set, damit gleichzeitige Klicks sich nicht überschreiben;
 wer die Abstimmung vollmacht, wertet sie aus und hält dafür kurz ein Lock.
 

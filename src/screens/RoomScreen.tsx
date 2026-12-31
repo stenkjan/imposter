@@ -442,6 +442,7 @@ function Reveal({ t, view, live, act, refresh, onLeave }: Props) {
         }}
         imposter={round.imposter}
         word={round.word}
+        hint={round.imposter ? round.hint : null}
         category={round.category}
         noHint={round.imposter && !round.category}
       />
@@ -795,6 +796,11 @@ function RoundEnd({ t, view, live, act, refresh, onLeave }: Props) {
           <div className="reveal-word">
             <small>{t('theWordWas')}</small>
             <strong>{round.word}</strong>
+            {round.hint && (
+              <p className="hint" style={{ marginTop: 4 }}>
+                {t('imposterHintWas', { hint: round.hint })}
+              </p>
+            )}
           </div>
         )}
         <div className="card">

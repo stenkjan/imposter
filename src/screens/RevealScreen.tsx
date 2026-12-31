@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Lang, Translate } from '../game/i18n'
-import { isImposter, roundCategory, roundWord, type GameState } from '../game/state'
+import { isImposter, roundCategory, roundHint, roundWord, type GameState } from '../game/state'
 import { RoleCard } from '../components/RoleCard'
 import { TopBar } from '../components/ui'
 import { buzz } from '../hooks'
@@ -20,6 +20,7 @@ export function RevealScreen({
   const player = state.players[state.round.revealed]
   const imposter = isImposter(state.round, player.id)
   const category = roundCategory(state.round)
+  const mode = state.settings.imposterHint
 
   return (
     <div className="screen">
@@ -38,8 +39,9 @@ export function RevealScreen({
         }}
         imposter={imposter}
         word={imposter ? null : roundWord(state.round)[lang]}
+        hint={imposter && mode === 'word' ? roundHint(state.round)[lang] : null}
         category={{ emoji: category.emoji, name: category.name[lang] }}
-        noHint={imposter && !state.settings.hintForImposter}
+        noHint={imposter && mode === 'none'}
       />
 
       <div className="actions">
