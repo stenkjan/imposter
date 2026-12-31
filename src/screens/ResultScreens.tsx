@@ -4,6 +4,7 @@ import {
   isImposter,
   playerById,
   roundCategory,
+  roundHint,
   roundWord,
   standings,
   winners,
@@ -53,6 +54,10 @@ function WordReveal({ state, lang, t }: { state: GameState; lang: Lang; t: Trans
       <p className="hint" style={{ marginTop: 4 }}>
         {category.emoji} {category.name[lang]}
       </p>
+      {/* What the imposter had to work with explains half of what they said. */}
+      {state.settings.imposterHint === 'word' && (
+        <p className="hint">{t('imposterHintWas', { hint: roundHint(state.round)[lang] })}</p>
+      )}
     </div>
   )
 }

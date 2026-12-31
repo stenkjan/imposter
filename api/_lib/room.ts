@@ -5,6 +5,7 @@ import {
   normaliseSettings,
   reduce,
   roundCategory,
+  roundHint,
   roundWord,
   type GameState,
   type Player,
@@ -236,7 +237,12 @@ function roundView(
   const category = roundCategory(round)
   const over = phase === 'roundEnd' || phase === 'gameEnd' || phase === 'lastChance'
   const hideWord = imposter && !over
-  const hideCategory = imposter && !over && !room.settings.hintForImposter
+  const mode = room.settings.imposterHint
+  const hideCategory = imposter && !over && mode === 'none'
+  // Stricter than `over`: during the last chance the table is still waiting
+  // for a guess, so the hint stays with the imposter until the round is scored.
+  const scored = phase === 'roundEnd' || phase === 'gameEnd'
+  const showHint = mode === 'word' && (imposter || scored)
   const ejected = round.ejectedId
 
   return {
@@ -248,6 +254,7 @@ function roundView(
     order: round.order,
     word: hideWord ? null : roundWord(round)[room.lang],
     category: hideCategory ? null : { emoji: category.emoji, name: category.name[room.lang] },
+    hint: showHint ? roundHint(round)[room.lang] : null,
     imposter,
     ejectedId: ejected,
     // Ejecting someone reveals that one person, never the rest of the crew.

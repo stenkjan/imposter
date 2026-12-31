@@ -1,8 +1,9 @@
-import type { Lang, Translate } from '../game/i18n'
+import type { Lang, TKey, Translate } from '../game/i18n'
 import { CATEGORIES } from '../game/words'
 import {
   maxImposters,
   recommendedImposters,
+  type HintMode,
   type ScoreRules,
   type Settings,
 } from '../game/state'
@@ -24,6 +25,12 @@ const POINT_RULES: Array<{ key: keyof ScoreRules; title: string; hint: string }>
   { key: 'civilianWin', title: 'ptCivilianWin', hint: 'ptCivilianWinHint' },
   { key: 'imposterWin', title: 'ptImposterWin', hint: 'ptImposterWinHint' },
 ]
+
+const HINT_NOTE: Record<HintMode, TKey> = {
+  none: 'imposterHintNone',
+  category: 'imposterHintCategory',
+  word: 'imposterHintWord',
+}
 
 const ORDER_HINT: Record<OrderMode, 'orderRotateHint' | 'orderLobbyHint' | 'orderRandomHint'> = {
   rotate: 'orderRotateHint',
@@ -95,12 +102,22 @@ export function SettingsScreen({
         </div>
 
         <div className="card">
-          <Toggle
-            checked={settings.hintForImposter}
-            onChange={(v) => patch({ hintForImposter: v })}
-            title={t('imposterHint')}
-            description={settings.hintForImposter ? t('imposterHintOn') : t('imposterHintOff')}
-          />
+          <div className="setting">
+            <div className="setting-label">
+              <strong>{t('imposterHint')}</strong>
+              <small>{t(HINT_NOTE[settings.imposterHint])}</small>
+            </div>
+            <Segmented
+              label={t('imposterHint')}
+              value={settings.imposterHint}
+              onChange={(v) => patch({ imposterHint: v })}
+              options={[
+                { value: 'none' as HintMode, label: t('off') },
+                { value: 'category' as HintMode, label: t('category') },
+                { value: 'word' as HintMode, label: t('hintWord') },
+              ]}
+            />
+          </div>
         </div>
 
         <div className="card">

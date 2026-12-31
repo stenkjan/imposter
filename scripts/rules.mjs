@@ -6,7 +6,9 @@
  * dreimal hintereinander Imposter selten bleibt, dass der Imposter nicht
  * ständig anfangen oder abschließen muss, und dass kein Punkt auf einem Konto
  * landet, bevor die Runde vorbei ist — ein Punktestand, der mitten in der
- * Runde steigt, verrät, wer richtig getippt hat.
+ * Runde steigt, verrät, wer richtig getippt hat. Und dass jedes Wort der Bank
+ * einen Hinweis für den Imposter hat, der weder das Wort selbst verrät noch
+ * in einer späteren Runde als Wort auftauchen kann.
  *
  *   npm run test:rules
  */
@@ -23,7 +25,9 @@ const server = await createServer({
 })
 const { pickImposters, buildOrder } = await server.ssrLoadModule('/src/game/fairness.ts')
 const state = await server.ssrLoadModule('/src/game/state.ts')
-const { createGame, defaultSettings, makeRound, reduce } = state
+const { createGame, defaultSettings, makeRound, normaliseSettings, reduce, roundHint, roundWord } =
+  state
+const { CATEGORIES } = await server.ssrLoadModule('/src/game/words.ts')
 
 let passed = 0
 let failed = 0
@@ -254,6 +258,73 @@ const second = reduce(first, {
 })
 check('kein Wort zweimal', second.usedWords.length === 2 && second.usedWords[0] !== second.usedWords[1])
 check('die Rotation merkt sich die Runde', second.imposterHistory.length === 2)
+
+// --------------------------------------------------------------- Hinweise
+
+section('Hinweise für den Imposter')
+
+/** Groß/klein, Umlaute, Leer- und Satzzeichen sollen keinen Unterschied machen. */
+const fold = (text) =>
+  text
+    .toLowerCase()
+    .replace(/ß/g, 'ss')
+    .normalize('NFD')
+    .replace(/[^a-z0-9]/g, '')
+
+const entries = CATEGORIES.flatMap((c) => c.words.map((w) => ({ ...w, category: c })))
+const LANGS = ['de', 'en']
+const bank = Object.fromEntries(LANGS.map((l) => [l, new Set(entries.map((w) => fold(w[l])))]))
+/** Die Wörter, die eine Regel brechen — leer heißt bestanden. */
+const offenders = (broken) =>
+  entries
+    .filter(broken)
+    .map((w) => `${w.de} → ${w.hint?.de}`)
+    .join(', ')
+const holds = (label, broken) => {
+  const found = offenders(broken)
+  check(label, !found, found)
+}
+
+check('die Bank hat 200 Wörter', entries.length === 200, String(entries.length))
+holds(
+  'jedes Wort hat einen Hinweis in beiden Sprachen',
+  (w) => !LANGS.every((l) => typeof w.hint?.[l] === 'string' && w.hint[l].trim()),
+)
+// „Minigolf" für „Golf" wäre kein Hinweis, sondern die Lösung mit Vorsilbe.
+holds('kein Hinweis enthält sein Wort, kein Wort seinen Hinweis', (w) =>
+  LANGS.some((l) => {
+    const [word, hint] = [fold(w[l]), fold(w.hint[l])]
+    return word.includes(hint) || hint.includes(word)
+  }),
+)
+// Sonst bekäme der Tisch später als Wort, was der Imposter schon gelesen hat.
+holds('kein Hinweis ist selbst ein Wort der Bank', (w) =>
+  LANGS.some((l) => bank[l].has(fold(w.hint[l]))),
+)
+// Die Kategorie steht ohnehin auf der Karte.
+holds('kein Hinweis wiederholt nur die Kategorie', (w) =>
+  LANGS.some((l) => fold(w.hint[l]) === fold(w.category.name[l])),
+)
+check(
+  'die Runde liefert den Hinweis zu ihrem Wort',
+  entries.some((w) => w.de === roundWord(first.round).de && w.hint.de === roundHint(first.round).de),
+)
+
+section('Einstellungen aus älteren Versionen')
+
+const hintOf = (stored) => normaliseSettings(stored, 5).imposterHint
+check('das ähnliche Wort ist die Voreinstellung', defaultSettings(5).imposterHint === 'word')
+check('ein altes „Hinweis an" wird zum ähnlichen Wort', hintOf({ hintForImposter: true }) === 'word')
+check('ein altes „Hinweis aus" bleibt aus', hintOf({ hintForImposter: false }) === 'none')
+check(
+  'eine gewählte Stufe schlägt den alten Schalter',
+  hintOf({ imposterHint: 'category', hintForImposter: false }) === 'category',
+)
+check('Unsinn fällt auf die Voreinstellung zurück', hintOf({ imposterHint: 'alles' }) === 'word')
+check(
+  'der alte Schalter reist nicht mit',
+  !('hintForImposter' in normaliseSettings({ hintForImposter: true }, 5)),
+)
 
 await server.close()
 console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`)

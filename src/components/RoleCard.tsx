@@ -11,6 +11,10 @@ import { Avatar } from './ui'
  * the same frame and the same wash of colour over either picture, and a role
  * line in the same weight whichever it says. In a live round the glow off
  * somebody's screen was giving the game away long before they spoke.
+ *
+ * An imposter with a hint word gets the civilian's layout on purpose — a big
+ * word over a category badge — so the two cards also share a silhouette. What
+ * keeps them from mistaking the hint for the secret is the line above it.
  */
 export function RoleCard({
   t,
@@ -19,6 +23,7 @@ export function RoleCard({
   onOpen,
   imposter,
   word,
+  hint,
   category,
   noHint,
 }: {
@@ -29,6 +34,8 @@ export function RoleCard({
   imposter: boolean
   /** The secret word; only ever passed for civilians. */
   word: string | null
+  /** A neighbour of the secret word; only ever passed for imposters. */
+  hint?: string | null
   category: { emoji: string; name: string } | null
   noHint?: boolean
 }) {
@@ -68,7 +75,17 @@ export function RoleCard({
               <span className="role-line">
                 {imposter ? t('youAreImposter') : t('civilian')}
               </span>
-              {imposter ? (
+              {imposter && hint && !noHint ? (
+                <>
+                  <p>{t('hintLead')}</p>
+                  <span className="word">{hint}</span>
+                  {category && (
+                    <span className="badge">
+                      {category.emoji} {category.name}
+                    </span>
+                  )}
+                </>
+              ) : imposter ? (
                 <>
                   <p>{t('imposterBlurb')}</p>
                   <span className="badge">

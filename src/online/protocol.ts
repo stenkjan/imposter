@@ -28,6 +28,12 @@ export type RoundView = {
   /** The secret word — null while you are the imposter and the round runs. */
   word: string | null
   category: { emoji: string; name: string } | null
+  /**
+   * The neighbour word: sent to an imposter while the round runs and to the
+   * whole table once it is scored, never to a civilian in between — a clue
+   * that echoes it would otherwise point straight at whoever read it.
+   */
+  hint: string | null
   imposter: boolean
   ejectedId: string | null
   /** Only the ejected player's role is revealed, never the others'. */

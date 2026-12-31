@@ -1,5 +1,5 @@
 import { buildOrder, pickImposters, type OrderMode, type Rnd } from './fairness.js'
-import { CATEGORIES, CATEGORY_BY_ID, type Word } from './words.js'
+import { CATEGORIES, CATEGORY_BY_ID, type Entry, type Word } from './words.js'
 
 /**
  * The whole game as plain, serialisable data plus a pure reducer.
@@ -42,9 +42,19 @@ export type ScoreRules = {
   imposterWin: number
 }
 
+/**
+ * What the imposter is handed along with the card. `word` is the default: the
+ * category plus a neighbour of the secret word. `category` is the game as it
+ * used to be, which turned out to leave the imposter guessing blind; `none` is
+ * for a table that wants no help at all.
+ */
+export type HintMode = 'none' | 'category' | 'word'
+
+export const HINT_MODES: readonly HintMode[] = ['none', 'category', 'word']
+
 export type Settings = {
   imposters: number
-  hintForImposter: boolean
+  imposterHint: HintMode
   rounds: number
   /** Seconds on the discussion clock; 0 means no clock at all. */
   timerSeconds: number
@@ -155,7 +165,7 @@ export const DEFAULT_POINTS: ScoreRules = {
 export function defaultSettings(playerCount: number): Settings {
   return {
     imposters: Math.min(recommendedImposters(playerCount), maxImposters(playerCount)),
-    hintForImposter: true,
+    imposterHint: 'word',
     rounds: 3,
     timerSeconds: 120,
     lastChance: true,
@@ -172,13 +182,33 @@ const clampNumber = (value: unknown, min: number, max: number, fallback: number)
   return Number.isFinite(n) ? Math.min(Math.max(n, min), max) : fallback
 }
 
+/** What older builds stored, still read so a saved setup survives the update. */
+type LegacySettings = { hintForImposter?: boolean }
+
+/**
+ * The hint used to be a switch, and "on" meant the category alone — the very
+ * thing that proved too hard. So an old "on" moves up to the new default, and
+ * only a table that had switched hints off on purpose keeps them off.
+ */
+function readHintMode(
+  settings: (Partial<Settings> & LegacySettings) | undefined,
+  fallback: HintMode,
+): HintMode {
+  const mode = settings?.imposterHint
+  if (mode && HINT_MODES.includes(mode)) return mode
+  return settings?.hintForImposter === false ? 'none' : fallback
+}
+
 /**
  * Fills in whatever a caller left out. Settings arrive from three places that
  * can all be out of date — this phone's localStorage, a room document written
  * by an older deploy, and a client's own request — so every field is repaired
  * on the way in rather than trusted.
  */
-export function normaliseSettings(settings: Partial<Settings> | undefined, playerCount: number): Settings {
+export function normaliseSettings(
+  settings: (Partial<Settings> & LegacySettings) | undefined,
+  playerCount: number,
+): Settings {
   const base = defaultSettings(Math.max(playerCount, 3))
   const known = base.categoryIds
   const categoryIds = (settings?.categoryIds ?? []).filter((id) => known.includes(id))
@@ -196,7 +226,7 @@ export function normaliseSettings(settings: Partial<Settings> | undefined, playe
     ),
     rounds: Math.round(clampNumber(settings?.rounds, 1, 20, base.rounds)),
     timerSeconds: Math.round(clampNumber(settings?.timerSeconds, 0, 3600, base.timerSeconds)),
-    hintForImposter: Boolean(settings?.hintForImposter ?? base.hintForImposter),
+    imposterHint: readHintMode(settings, base.imposterHint),
     lastChance: Boolean(settings?.lastChance ?? base.lastChance),
     orderMode:
       settings?.orderMode === 'lobby' || settings?.orderMode === 'random'
@@ -283,10 +313,15 @@ export function createGame(
 
 export const wordKey = (round: Round) => `${round.categoryId}:${round.wordIndex}`
 
-export function roundWord(round: Round): Word {
+function roundEntry(round: Round): Entry {
   const category = CATEGORY_BY_ID.get(round.categoryId) ?? CATEGORIES[0]
   return category.words[round.wordIndex] ?? category.words[0]
 }
+
+export const roundWord = (round: Round): Word => roundEntry(round)
+
+/** The neighbour the imposter is shown in place of the secret word. */
+export const roundHint = (round: Round): Word => roundEntry(round).hint
 
 export function roundCategory(round: Round) {
   return CATEGORY_BY_ID.get(round.categoryId) ?? CATEGORIES[0]
