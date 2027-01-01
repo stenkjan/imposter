@@ -12,7 +12,7 @@ import {
 } from '../game/state'
 import { Crew } from '../components/Characters'
 import { LeaderboardSheet } from '../components/LeaderboardSheet'
-import { Avatar, TopBar } from '../components/ui'
+import { Avatar, Gain, TopBar } from '../components/ui'
 
 function ScoreList({
   state,
@@ -34,7 +34,7 @@ function ScoreList({
           <span className="rank">{i + 1}</span>
           <Avatar name={p.name} size={30} points={p.score} />
           <span className="name">{p.name}</span>
-          {earned?.[p.id] ? <span className="gain">+{earned[p.id]}</span> : null}
+          <Gain points={earned?.[p.id]} />
           <span className="pts">
             {p.score}
             <small>{t('pointsShort')}</small>

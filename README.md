@@ -78,7 +78,12 @@ Jede Zeile ist in den Einstellungen einstellbar; 0 schaltet sie ab.
 | Abstimmung überstanden | jeder noch lebende Imposter | +1 pro Abstimmung |
 | Wort bei „Letzte Chance" erraten | der erwischte Imposter | +1 |
 | Die Uhr erzwingt die Abstimmung | jeder noch lebende Imposter | +1 |
+| Unschuldig hinausgewählt | der Zivilist, der fliegt | −1 |
 | Runde gewonnen | die siegreiche Seite | 0 (aus) |
+
+Der Abzug ist die einzige Zeile, die nimmt statt gibt: wer verdächtig genug wirkt, um
+als Zivilist zu fliegen, verliert einen Punkt. Ein Punktestand kann dadurch unter null
+fallen. Wer ihn hinausgewählt hat, verliert nichts.
 
 **Gebucht wird während der Runde, ausgezahlt erst danach.** Ein Punktestand, der mitten
 in der Runde steigt, würde verraten, wer richtig getippt hat – deshalb sammelt die Runde

@@ -236,6 +236,52 @@ check(
   resumed.round.deadlineAt === talking.round.deadlineAt + 3_000 && resumed.round.pausedAt === null,
 )
 
+// --------------------------------------------------------------- Abzug
+
+section('Unschuldig rausgewählt')
+
+// e ist Zivilistin und fliegt: das kostet sie einen Punkt.
+let wronged = opening()
+wronged = reduce(reduce(wronged, { type: 'toVote' }), {
+  type: 'eject',
+  playerId: 'e',
+  votes: { b: 'e', c: 'e', d: 'e', a: 'e', e: 'b' },
+})
+check('der Abzug fällt erst, wenn die Karte aufgedeckt ist', !wronged.round.earned.e)
+wronged = reduce(wronged, { type: 'resolveEjection' })
+check('wer unschuldig fliegt, verliert einen Punkt', wronged.round.earned.e === -1)
+check(
+  'auch der Abzug steht mitten in der Runde nicht am Konto',
+  wronged.players.every((p) => p.score === 0),
+)
+check('wer sie hinausgewählt hat, verliert nichts', !wronged.round.earned.b && !wronged.round.earned.c)
+
+wronged = reduce(wronged, { type: 'continue', as: 'vote' })
+wronged = reduce(wronged, { type: 'eject', playerId: 'a', votes: { b: 'a', c: 'a', d: 'a', a: 'b' } })
+wronged = reduce(reduce(wronged, { type: 'resolveEjection' }), { type: 'lastChance', correct: false })
+check('zum Rundenende steht sie im Minus', byId(wronged, 'e') === -1, String(byId(wronged, 'e')))
+check('die anderen behalten ihren Punkt', byId(wronged, 'b') === 1 && byId(wronged, 'd') === 1)
+check('ein erwischter Imposter zahlt keinen Abzug', byId(wronged, 'a') === 1, String(byId(wronged, 'a')))
+
+// Drei am Tisch: fliegt die Falsche, ist die Runde sofort vorbei — der Abzug gilt trotzdem.
+let short = opening()
+short = { ...short, round: { ...short.round, alive: ['a', 'b', 'c'] } }
+short = reduce(reduce(short, { type: 'toVote' }), { type: 'eject', playerId: 'b', votes: { c: 'b' } })
+short = reduce(short, { type: 'resolveEjection' })
+check(
+  'der Abzug gilt auch, wenn die Runde damit endet',
+  short.phase === 'roundEnd' && byId(short, 'b') === -1 && byId(short, 'a') === 1,
+)
+
+let lenient = opening({ points: { ...settings.points, civilianEjected: 0 } })
+lenient = reduce(reduce(lenient, { type: 'toVote' }), { type: 'eject', playerId: 'e', votes: { b: 'e' } })
+lenient = reduce(lenient, { type: 'resolveEjection' })
+check('auf 0 gestellt gibt es keinen Abzug', !lenient.round.earned.e)
+check(
+  'gespeicherte Einstellungen ohne die Zeile bekommen den Abzug',
+  normaliseSettings({ points: { voteCorrect: 2 } }, 5).points.civilianEjected === 1,
+)
+
 // --------------------------------------------------------------- ein Handy
 
 section('Ein Handy')
