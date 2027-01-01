@@ -297,6 +297,21 @@ holds('kein Hinweis enthält sein Wort, kein Wort seinen Hinweis', (w) =>
     return word.includes(hint) || hint.includes(word)
   }),
 )
+// „Almhütte" für „Skihütte" lässt nur die Vorsilbe offen: ein gemeinsamer Wortteil
+// ab vier Buchstaben ist zu nah. Die weibliche Endung zählt nicht mit, sonst träfe
+// es „Lehrerin" und „Reiseleiterin" allein wegen „-erin".
+const sharedPart = (one, other) => {
+  const both = one.endsWith('in') && other.endsWith('in')
+  const [a, b] = both ? [one.slice(0, -2), other.slice(0, -2)] : [one, other]
+  let best = ''
+  for (let i = 0; i < a.length; i++)
+    for (let j = i + best.length + 1; j <= a.length && b.includes(a.slice(i, j)); j++)
+      best = a.slice(i, j)
+  return best
+}
+holds('kein Hinweis teilt einen Wortteil mit seinem Wort', (w) =>
+  LANGS.some((l) => sharedPart(fold(w[l]), fold(w.hint[l])).length >= 4),
+)
 // Sonst bekäme der Tisch später als Wort, was der Imposter schon gelesen hat.
 holds('kein Hinweis ist selbst ein Wort der Bank', (w) =>
   LANGS.some((l) => bank[l].has(fold(w.hint[l]))),
