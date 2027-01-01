@@ -26,8 +26,11 @@ const server = await createServer({
 const { pickImposters, buildOrder } = await server.ssrLoadModule('/src/game/fairness.ts')
 const state = await server.ssrLoadModule('/src/game/state.ts')
 const {
+  ROUNDS_PER_PLAYER,
+  SETTINGS_VERSION,
   createGame,
   defaultSettings,
+  isLastRound,
   makeRound,
   normaliseSettings,
   reduce,
@@ -444,6 +447,36 @@ const second = reduce(first, {
 check('kein Wort zweimal', second.usedWords.length === 2 && second.usedWords[0] !== second.usedWords[1])
 check('die Rotation merkt sich die Runde', second.imposterHistory.length === 2)
 
+// --------------------------------------------------------------- Rundenzahl
+
+section('Rundenzahl')
+
+check(
+  'die Voreinstellung ist eine Runde pro Spieler',
+  defaultSettings(5).rounds === ROUNDS_PER_PLAYER,
+  String(defaultSettings(5).rounds),
+)
+const auto = defaultSettings(5)
+const five = createGame(players, auto)
+check('fünf am Tisch spielen fünf Runden', five.settings.rounds === 5, String(five.settings.rounds))
+const three = createGame(players.slice(0, 3), defaultSettings(3))
+check('drei am Tisch spielen drei', three.settings.rounds === 3, String(three.settings.rounds))
+check('die Einstellung selbst bleibt „pro Spieler"', auto.rounds === ROUNDS_PER_PLAYER)
+check(
+  'eine gewählte Zahl gilt unabhängig vom Tisch',
+  createGame(players, { ...auto, rounds: 8 }).settings.rounds === 8 &&
+    createGame(players, { ...auto, rounds: 1 }).settings.rounds === 1,
+)
+const atRound = (game, index) => ({ ...game, round: { ...game.round, index } })
+check(
+  'die letzte Runde ist die des letzten Spielers',
+  !isLastRound(atRound(three, 1)) && isLastRound(atRound(three, 2)),
+)
+check(
+  '„Nochmal spielen" behält die Zahl',
+  createGame(five.players, five.settings, five.imposterHistory).settings.rounds === 5,
+)
+
 // --------------------------------------------------------------- Hinweise
 
 section('Hinweise für den Imposter')
@@ -524,6 +557,36 @@ check('Unsinn fällt auf die Voreinstellung zurück', hintOf({ imposterHint: 'al
 check(
   'der alte Schalter reist nicht mit',
   !('hintForImposter' in normaliseSettings({ hintForImposter: true }, 5)),
+)
+
+// Drei Runden waren die Voreinstellung und stehen deshalb auf jedem Handy im
+// Speicher, ohne dass sie jemand gewählt hätte.
+const roundsOf = (stored) => normaliseSettings(stored, 5).rounds
+check('gespeicherte drei Runden folgen dem Tisch', roundsOf({ rounds: 3 }) === ROUNDS_PER_PLAYER)
+check(
+  'eine alte, selbst gewählte Zahl bleibt',
+  roundsOf({ rounds: 5 }) === 5 && roundsOf({ rounds: 1 }) === 1 && roundsOf({ rounds: 8 }) === 8,
+)
+check(
+  'drei Runden, jetzt gewählt, bleiben drei',
+  roundsOf({ rounds: 3, version: SETTINGS_VERSION }) === 3,
+)
+const moved = normaliseSettings({ rounds: 3 }, 5)
+check('die Fassung wird mitgespeichert', moved.version === SETTINGS_VERSION, String(moved.version))
+check(
+  'zweimal repariert ist einmal repariert',
+  normaliseSettings(moved, 5).rounds === ROUNDS_PER_PLAYER &&
+    normaliseSettings(normaliseSettings({ ...moved, rounds: 3 }, 5), 5).rounds === 3,
+)
+check(
+  'ohne Angabe gilt eine Runde pro Spieler',
+  roundsOf({}) === ROUNDS_PER_PLAYER && roundsOf(undefined) === ROUNDS_PER_PLAYER,
+)
+check(
+  'Unsinn bei den Runden bleibt im Rahmen',
+  roundsOf({ rounds: 'viele', version: SETTINGS_VERSION }) === ROUNDS_PER_PLAYER &&
+    roundsOf({ rounds: -4, version: SETTINGS_VERSION }) === ROUNDS_PER_PLAYER &&
+    roundsOf({ rounds: 99, version: SETTINGS_VERSION }) === 20,
 )
 
 await server.close()

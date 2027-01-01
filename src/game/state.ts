@@ -63,9 +63,26 @@ export type HintMode = 'none' | 'category' | 'word'
 
 export const HINT_MODES: readonly HintMode[] = ['none', 'category', 'word']
 
+/** `Settings.rounds` for a game that runs one round for each player. */
+export const ROUNDS_PER_PLAYER = 0
+
+/**
+ * Goes up when a default changes and a setup saved under the old one has to
+ * follow it; `normaliseSettings` does the moving.
+ *
+ * 2: the round count follows the table instead of being three.
+ */
+export const SETTINGS_VERSION = 2
+
 export type Settings = {
   imposters: number
   imposterHint: HintMode
+  /**
+   * How many rounds a game runs. `ROUNDS_PER_PLAYER` is the default: with one
+   * round each the card can go round the table, and players who have all held
+   * it rarely finish level. A running game carries the count itself — see
+   * `createGame`.
+   */
   rounds: number
   /** Seconds on the discussion clock; 0 means no clock at all. */
   timerSeconds: number
@@ -78,6 +95,8 @@ export type Settings = {
   /** 0…1 — how often an imposter is kept out of the first and last chair. */
   edgeAvoidance: number
   points: ScoreRules
+  /** The `SETTINGS_VERSION` this setup was saved under. */
+  version: number
 }
 
 export type Player = {
@@ -198,7 +217,7 @@ export function defaultSettings(playerCount: number): Settings {
   return {
     imposters: Math.min(recommendedImposters(playerCount), maxImposters(playerCount)),
     imposterHint: 'word',
-    rounds: 3,
+    rounds: ROUNDS_PER_PLAYER,
     timerSeconds: 120,
     lastChance: true,
     categoryIds: CATEGORIES.map((c) => c.id),
@@ -206,8 +225,13 @@ export function defaultSettings(playerCount: number): Settings {
     imposterFairness: 1,
     edgeAvoidance: 0.8,
     points: { ...DEFAULT_POINTS },
+    version: SETTINGS_VERSION,
   }
 }
+
+/** The rounds a game with these settings runs at a table of this size. */
+export const roundsFor = (settings: Pick<Settings, 'rounds'>, playerCount: number): number =>
+  settings.rounds > 0 ? settings.rounds : playerCount
 
 const clampNumber = (value: unknown, min: number, max: number, fallback: number): number => {
   const n = Number(value)
@@ -229,6 +253,18 @@ function readHintMode(
   const mode = settings?.imposterHint
   if (mode && HINT_MODES.includes(mode)) return mode
   return settings?.hintForImposter === false ? 'none' : fallback
+}
+
+/**
+ * Three rounds used to be the default, and nothing marked a stored 3 as a
+ * choice. So a setup saved before the count followed the table moves to the
+ * new default if it still says three; any other count was picked by hand and
+ * stays.
+ */
+function readRounds(settings: Partial<Settings> | undefined, fallback: number): number {
+  const saved = Math.round(clampNumber(settings?.rounds, 0, 20, fallback))
+  const savedBefore = !(Number(settings?.version) >= 2)
+  return savedBefore && saved === 3 ? ROUNDS_PER_PLAYER : saved
 }
 
 /**
@@ -256,7 +292,7 @@ export function normaliseSettings(
     imposters: Math.round(
       clampNumber(settings?.imposters, 1, maxImposters(Math.max(playerCount, 3)), base.imposters),
     ),
-    rounds: Math.round(clampNumber(settings?.rounds, 1, 20, base.rounds)),
+    rounds: readRounds(settings, base.rounds),
     timerSeconds: Math.round(clampNumber(settings?.timerSeconds, 0, 3600, base.timerSeconds)),
     imposterHint: readHintMode(settings, base.imposterHint),
     lastChance: Boolean(settings?.lastChance ?? base.lastChance),
@@ -335,7 +371,9 @@ export function createGame(
   const round = makeRound(0, players, settings, [], history)
   return {
     id: newGameId(),
-    settings,
+    // The count is settled here, for this table, so nothing later has to ask
+    // how many players the game started with.
+    settings: { ...settings, rounds: roundsFor(settings, players.length) },
     players: players.map((p) => ({ ...p, score: 0, asImposter: 0, suspected: 0 })),
     round,
     phase: 'reveal',

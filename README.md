@@ -56,9 +56,9 @@ Auf Vercel ist dieser Fallback gesperrt – dort sind fehlende Credentials ein F
 1. **Startmenü** – Sprache, dann Spielart wählen.
 2. **Aufstellung** – die Reihenfolge der Liste ist die Reihenfolge am Tisch; Pfeile
    stellen um. Online macht das der Gastgeber in der Lobby.
-3. **Einstellungen** – Anzahl Imposter, Hinweis für den Imposter, Runden, Uhr (1–5 Minuten),
-   „Letzte Chance", Reihenfolge, Fairness, Punkte, Wortkategorien. Online stellt das
-   der Gastgeber.
+3. **Einstellungen** – Anzahl Imposter, Hinweis für den Imposter, Runden (Voreinstellung
+   „Auto": eine pro Spieler), Uhr (1–5 Minuten), „Letzte Chance", Reihenfolge, Fairness,
+   Punkte, Wortkategorien. Online stellt das der Gastgeber.
 4. **Karten** – jede:r deckt einmal auf.
 5. **Diskussion** – Startspieler:in, Reihenfolge, die Rundenuhr.
 6. **Abstimmung** – eine Person fliegt raus, ihre Rolle wird aufgedeckt. Nur ihre.
@@ -107,16 +107,24 @@ am Rundenende gutgeschrieben. Der Endstand nennt die Regel, die entschieden hat.
 Gemessen mit dem echten Regelwerk, 10.000 simulierte Partien je Zeile, drei Runden, ein
 Tisch, der zu 80 % richtig tippt. Die Stimmen sind gewürfelt, kein echter Tisch:
 
-| Geteilter Sieg | nur Punkte | mit Stichregel |
-|---|---|---|
-| Online-Raum, 4 Spieler | 49 % | 6 % |
-| Online-Raum, 5 Spieler | 63 % | 9 % |
-| Ein Handy, 4 Spieler | 51 % | 24 % |
-| Ein Handy, 5 Spieler | 67 % | 37 % |
+| Geteilter Sieg | nur Punkte | mit Stichregel | dazu eine Runde pro Spieler |
+|---|---|---|---|
+| Online-Raum, 4 Spieler | 49 % | 6 % | 4 % |
+| Online-Raum, 5 Spieler | 63 % | 9 % | 3 % |
+| Ein Handy, 4 Spieler | 51 % | 24 % | 17 % |
+| Ein Handy, 5 Spieler | 67 % | 37 % | 22 % |
 
 Am einen Handy bleibt mehr übrig, weil der Tisch dort als Ganzes abstimmt: zwei, die nie
 die Karte hatten und nie geflogen sind, haben dieselbe Partie gespielt. Dagegen hilft nur,
-dass jeder die Karte bekommt – so viele Runden wie Spieler drücken die 37 % auf 22 %.
+dass möglichst jeder die Karte bekommt.
+
+Deshalb ist die Voreinstellung für die Rundenzahl **„Auto": eine Runde pro Spieler**. Die
+Zahl wird beim Start der Partie für diesen Tisch festgelegt (`createGame`), die
+Einstellung selbst bleibt „Auto" und passt sich dem nächsten Tisch an. Garantiert ist
+damit nicht, dass jeder einmal Imposter war – die Ziehung ist gewichtet, keine strenge
+Reihum-Regel. Drei Runden waren früher die Voreinstellung und stehen deshalb auf jedem
+Handy im Speicher; eine solche Drei zieht einmalig auf „Auto" um
+(`SETTINGS_VERSION`), jede andere gewählte Zahl bleibt.
 
 Der Rundenbonus bleibt deshalb aus. Die Zivilisten-Hälfte bekommt jeder gleich, der nie
 Imposter war; mit ihr steigen die 37 % auf 69 %.

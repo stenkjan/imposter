@@ -249,7 +249,8 @@ function roundView(
 
   return {
     index: round.index,
-    rounds: room.settings.rounds,
+    // The game's own count: the room's setting may say "one per player".
+    rounds: game.settings.rounds,
     phase,
     pass: round.pass,
     alive: round.alive,

@@ -464,6 +464,32 @@ section('Stichregel')
 
 // --------------------------------------------------------------- the clock
 
+section('Rundenzahl')
+{
+  // Drei am Tisch, nichts verstellt: die Partie laeuft drei Runden.
+  const owner = await post('/api/room', { op: 'create', name: 'Runde', lang: 'de' })
+  const seats = [owner]
+  for (const name of ['Rosa', 'Sepp']) {
+    seats.push(await post('/api/room', { op: 'join', code: owner.code, name }))
+  }
+  const defaults = (await snapshot(owner)).settings
+  check('ein neuer Raum spielt eine Runde pro Spieler', defaults.rounds === 0, String(defaults.rounds))
+
+  // Ein Handy mit altem Stand schickt die fruehere Voreinstellung ohne Fassung.
+  const { version: _version, ...old } = defaults
+  const legacy = await act(owner, { type: 'settings', settings: { ...old, rounds: 3 } })
+  check('alte drei Runden folgen dem Tisch', legacy.settings.rounds === 0, String(legacy.settings.rounds))
+  const picked = await act(owner, { type: 'settings', settings: { ...defaults, rounds: 3 } })
+  check('gewaehlte drei Runden bleiben', picked.settings.rounds === 3, String(picked.settings.rounds))
+
+  await act(owner, { type: 'settings', settings: { ...defaults, timerSeconds: 0 } })
+  const started = await act(owner, { type: 'start' })
+  check('drei am Tisch: Runde 1 von 3', started.round?.rounds === 3, String(started.round?.rounds))
+  const guest = await snapshot(seats[1])
+  check('jeder Platz sieht dieselbe Zahl', guest.round?.rounds === 3, String(guest.round?.rounds))
+  check('die Einstellung bleibt „pro Spieler"', started.settings.rounds === 0, String(started.settings.rounds))
+}
+
 section('Rundenuhr')
 const timed = await post('/api/room', { op: 'create', name: 'Uhrmacher', lang: 'de' })
 const watchers = [timed]

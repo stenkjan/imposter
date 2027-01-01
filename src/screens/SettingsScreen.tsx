@@ -1,6 +1,7 @@
 import type { Lang, TKey, Translate } from '../game/i18n'
 import { CATEGORIES } from '../game/words'
 import {
+  ROUNDS_PER_PLAYER,
   maxImposters,
   recommendedImposters,
   type HintMode,
@@ -11,7 +12,7 @@ import type { OrderMode } from '../game/fairness'
 import { Segmented, Stepper, Toggle, TopBar } from '../components/ui'
 import { IconCheck, IconPlay } from '../components/icons'
 
-const ROUND_CHOICES = [1, 3, 5, 8]
+const ROUND_CHOICES = [ROUNDS_PER_PLAYER, 1, 3, 5, 8]
 /** One to five minutes of thinking time, or none at all. */
 const TIMER_CHOICES = [0, 60, 120, 180, 240, 300]
 const LEVELS = [0, 0.6, 1]
@@ -131,7 +132,10 @@ export function SettingsScreen({
               label={t('rounds')}
               value={settings.rounds}
               onChange={(v) => patch({ rounds: v })}
-              options={ROUND_CHOICES.map((n) => ({ value: n, label: String(n) }))}
+              options={ROUND_CHOICES.map((n) => ({
+                value: n,
+                label: n === ROUNDS_PER_PLAYER ? t('roundsAuto') : String(n),
+              }))}
             />
           </div>
 
