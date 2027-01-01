@@ -1,7 +1,7 @@
 # Stand: Imposter-Hinweise, Rollenkarten, Punkte
 
-Stand vom 01.01.2027, geschrieben unmittelbar vor dem Merge des Folge-PRs zu #4
-(Blindtest-Nachbesserung). Diese Datei kommt mit diesem Merge nach `master`.
+Stand vom 01.01.2027, geschrieben unmittelbar vor dem Merge des Stichregel-PRs. Diese
+Datei kommt mit diesem Merge nach `master`.
 
 ## Ziel
 
@@ -22,7 +22,30 @@ am Tisch fast immer ein Unentschieden.
   Paaren durch
 - `src/game/i18n.ts` – Karte sagt „Denk in Richtung", Einstellung „Ein Wort aus der Nähe"
 
-**Blindtest und Nachbesserung – Folge-PR.** Ein Agent schrieb zu jedem der 368 Hinweise
+**Stichregel fürs Spielende – Stichregel-PR.** Jans Ansage: „Ja Standard und mergen".
+
+- `src/game/state.ts` – `Player.asImposter` und `Player.suspected`, gesammelt in
+  `round.against`, gutgeschrieben in `payOut`; `verdict()`, `winners()`, `standings()`
+  ordnen nach Punkten, dann Imposter-Punkten, dann weniger Verdacht
+- `src/components/ui.tsx` – `TieNote`: „Punktgleich mit … Stichregel: …" oder „… teilen
+  sich den Sieg", auf beiden Endständen
+- `src/screens/RoomScreen.tsx` – der Online-Endstand nennt jetzt den Sieger statt „Endstand"
+- `src/game/leaderboard.ts` – ein Sieg im Leaderboard folgt derselben Regel
+- `api/_lib/room.ts`, `src/online/protocol.ts` – beide Zähler reisen in `PlayerView` mit
+- `scripts/rules.mjs` (80 Checks), `scripts/acceptance.mjs` (89 Checks lokal)
+- Im Browser nachgespielt: ein Handy (Imposter rät richtig → gewinnt die Stichregel),
+  Online-Raum (zwei punktgleich → „seltener verdächtigt")
+
+Geteilter Sieg, 10.000 simulierte Partien je Zeile, 3 Runden, Tisch tippt zu 80 % richtig:
+
+| | nur Punkte | mit Stichregel | dazu Runden = Spieler |
+|---|---|---|---|
+| Online-Raum, 4 Spieler | 49 % | 6 % | 4 % |
+| Online-Raum, 5 Spieler | 63 % | 9 % | 3 % |
+| Ein Handy, 4 Spieler | 51 % | 24 % | 17 % |
+| Ein Handy, 5 Spieler | 67 % | 37 % | 22 % |
+
+**Blindtest und Nachbesserung – PR #5, auf `master`.** Ein Agent schrieb zu jedem der 368 Hinweise
 (alt und neu gemischt, ohne Wort) drei Aussagen, ein zweiter prüfte jede gegen das Wort.
 
 | | Schnitt von 3 | 0 | 1 | 2 | 3 |
@@ -57,32 +80,29 @@ Aus · Kategorie · Wort (PR #2), schwarz-weiße Rollenkarten (PR #3).
 
 ## Offen
 
-1. **Unentschieden bleiben häufig – Frage an Jan gestellt, Antwort steht aus:** Rundenbonus
-   als Standard einschalten und eine Stichregel fürs Spielende bauen? Die Auszahlung ist
-   richtig, die Ursache ist die Bauart: jede richtige Stimme bringt jedem Zivilisten
-   denselben Punkt, und der Imposter holt mit einer überstandenen Abstimmung oder dem
-   erratenen Wort genau diesen einen Punkt auf. Simulation mit dem echten Reducer,
-   10.000 bis 20.000 Partien je Zeile, 5 Spieler, Tisch tippt zu 80 % richtig:
-
-   | Variante | geteilter Sieg |
-   |---|---|
-   | Standard ohne Abzug | 64 % |
-   | Standard mit Abzug −1 | 63 % |
-   | Rundenbonus: Zivilisten +1, Imposter +2 | 55 % |
-   | so viele Runden wie Spieler | 47 % |
-   | beides | 37 % |
-
-   Beide Hebel gibt es schon in den Einstellungen. Eine Stichregel ist nicht gebaut.
-2. **Sind die Hinweise jetzt zu weit?** Der Blindtest kann das nicht sagen (siehe
+1. **Rundenbonus als Standard: von Jan freigegeben, bewusst NICHT eingeschaltet – seine
+   Entscheidung steht aus.** Meine Empfehlung dazu stammte aus einer Simulation ohne
+   Stichregel und nur für Online-Räume. Mit Stichregel bringt der Bonus nichts mehr, und
+   die Zivilisten-Hälfte schadet: jeder, der nie die Karte hatte, bekommt sie gleich.
+   Ein Handy, 5 Spieler: 37 % geteilte Siege ohne Bonus, 69 % mit +1/+2. Online 9 % gegen
+   17 %. Nur Imposter +2 ist neutral (36 % / 9 %). Will Jan den Bonus trotzdem: nur die
+   Imposter-Hälfte, und dann braucht es eine Übernahme für gespeicherte Einstellungen
+   (die 0 steht bei jedem im localStorage; war als `SETTINGS_VERSION` schon gebaut und
+   ist wieder entfernt).
+2. **Am einen Handy bleiben 24–37 % geteilte Siege.** Zwei, die nie die Karte hatten und
+   nie geflogen sind, sind dort nicht zu unterscheiden. Hebel: so viele Runden wie
+   Spieler als Standard (37 % → 22 %), eine strenge Kartenrotation, oder Einzelstimmen
+   auch am einen Handy. Nichts davon ist gebaut oder angefragt.
+3. **Sind die Hinweise jetzt zu weit?** Der Blindtest kann das nicht sagen (siehe
    Fallstricke). Das zeigt nur ein echter Tisch.
-3. **PR #1 ist noch offen und lässt sich nicht mergen** (vom 19.09.2026, andere Sitzung,
+4. **PR #1 ist noch offen und lässt sich nicht mergen** (vom 19.09.2026, andere Sitzung,
    Zweig `claude/player-count-nrlwuu`, Konflikte in 11 Dateien). Fehlt auf `master`:
    abgelaufene Uhr = Sieg für die Imposter, „Nochmal spielen" zurück in die Lobby,
    Weggehen mitten im Spiel. Schon da oder überholt: Nachbarwort, roter Raum.
-4. **Wort-Leck bei „Letzte Chance"** (bestand schon vorher): in `api/_lib/room.ts`
+5. **Wort-Leck bei „Letzte Chance"** (bestand schon vorher): in `api/_lib/room.ts`
    zählt `lastChance` zu `over`, also bekommt der Imposter Wort und `earned` in der
    Netzwerkantwort, bevor er rät. Fix: beides erst ab `roundEnd`/`gameEnd` schicken.
-5. **`npm run test:live` gegen die Produktion** – aus der Cloud-Sitzung nicht möglich.
+6. **`npm run test:live` gegen die Produktion** – aus der Cloud-Sitzung nicht möglich.
 
 ## Entscheidungen
 
@@ -95,15 +115,31 @@ Aus · Kategorie · Wort (PR #2), schwarz-weiße Rollenkarten (PR #3).
   abgezogen, damit jede Zeile in den Einstellungen von null hochzählt.
 - **Minus ist erlaubt.** Eine Untergrenze bei null hätte den Abzug in Runde 1 wirkungslos
   gemacht.
-- **Nichts an der Punkte-Bauart geändert, was Jan nicht angesagt hat.** Gebaut ist −1;
-  Rundenbonus, Rundenzahl und Stichregel sind seine Entscheidung.
+- **Stichregel: Imposter-Punkte vor Verdacht.** Umgekehrt löst sie am einen Handy fast
+  nichts (dort gibt es keine Einzelstimmen), online ist der Unterschied klein.
+- **Die Stimme eines Imposters zählt nicht als Verdacht**, sonst könnte er einem
+  Zivilisten die Stichregel verderben. Deshalb liegt der Zähler bis zum Rundenende in
+  `round.against`: ein sichtbarer Zwischenstand würde zeigen, wie viele Stimmen von
+  Zivilisten kamen – und damit, wer Imposter ist.
+- **Keine Stechrunde.** Simuliert (noch mit Bonus +1/+2): eine Zusatzrunde löst weniger
+  als die Hälfte der Gleichstände, weil die Kartenziehung gewichtet und nicht streng
+  rotiert, und kostet in jeder zweiten Partie eine Runde.
+- **Nichts an der Punkte-Bauart geändert, was Jan nicht angesagt hat.** Gebaut sind −1
+  und die Stichregel; Rundenbonus und Rundenzahl bleiben seine Entscheidung.
 - **Schwarz-weiße Karten statt „Schleier weg"**: das Imposter-Bild ist von sich aus
   feuerrot, ohne Angleichung verrät der Schein vom Handy die Rolle.
 - **Gemergt wird nur auf ausdrückliche Ansage.** Für die Hinweis- und Punkte-Runde:
-  „merge bitte selbst auf Main, nicht nachfragen". Für Neues gilt das nicht.
+  „merge bitte selbst auf Main, nicht nachfragen"; für die Stichregel: „Ja Standard und
+  mergen". Für Neues gilt das nicht.
 - **Merge per Rebase**, damit `master` linear bleibt.
 
 ## Fallstricke
+
+- **Eine Simulation nur für Online-Räume sagt nichts über das eine Handy.** Dort stimmt
+  der Tisch als Ganzes ab, alle Zivilisten bekommen dasselbe. Jede Punkte-Änderung in
+  beiden Spielarten messen: `scratchpad/sim3.mjs` und `sim4.mjs` (nicht im Repo).
+- In welcher Spielart Jan spielt, ist nicht bekannt. „Alle bekommen dasselbe" spricht
+  für ein Handy.
 
 - **Der Blindtest misst nur „zu nah", nicht „zu weit".** Die Aussagen beschreiben das
   Typischste am Hinweis; ein Imposter sagt absichtlich das Allgemeine. „Delfin" für „Hai"
@@ -127,4 +163,6 @@ Aus · Kategorie · Wort (PR #2), schwarz-weiße Rollenkarten (PR #3).
 
 ## Nächster Schritt
 
-Jans Antwort auf die Frage zu Rundenbonus und Stichregel abwarten (Offen, Punkt 1).
+Jan entscheiden lassen: Rundenbonus ganz weglassen (Empfehlung) oder nur Imposter +2
+(Offen, Punkt 1) – und ob die Rundenzahl fürs eine Handy der Spielerzahl folgen soll
+(Offen, Punkt 2).
