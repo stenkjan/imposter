@@ -1,7 +1,8 @@
 # Stand: Imposter-Hinweise, Rollenkarten, Punkte
 
-Stand vom 01.01.2027, geschrieben unmittelbar vor dem Merge des Stichregel-PRs. Diese
-Datei kommt mit diesem Merge nach `master`.
+Stand vom 01.01.2027, nach dem Merge von PR #6 (Stichregel). `master` steht auf
+`710dcfc`, der Vercel-Produktions-Deploy meldet laut GitHub-Status Erfolg. Offene eigene
+PRs gibt es außer dem für diese Datei keine.
 
 ## Ziel
 
@@ -22,7 +23,7 @@ am Tisch fast immer ein Unentschieden.
   Paaren durch
 - `src/game/i18n.ts` – Karte sagt „Denk in Richtung", Einstellung „Ein Wort aus der Nähe"
 
-**Stichregel fürs Spielende – Stichregel-PR.** Jans Ansage: „Ja Standard und mergen".
+**Stichregel fürs Spielende – PR #6, auf `master`.** Jans Ansage: „Ja Standard und mergen".
 
 - `src/game/state.ts` – `Player.asImposter` und `Player.suspected`, gesammelt in
   `round.against`, gutgeschrieben in `payOut`; `verdict()`, `winners()`, `standings()`
@@ -163,6 +164,7 @@ Aus · Kategorie · Wort (PR #2), schwarz-weiße Rollenkarten (PR #3).
 
 ## Nächster Schritt
 
-Jan entscheiden lassen: Rundenbonus ganz weglassen (Empfehlung) oder nur Imposter +2
-(Offen, Punkt 1) – und ob die Rundenzahl fürs eine Handy der Spielerzahl folgen soll
-(Offen, Punkt 2).
+Jans Antwort abwarten. Gestellt ist die Frage: „Soll ich die Rundenzahl standardmäßig an
+die Spielerzahl koppeln und nach master mergen?" (Offen, Punkt 2). Mitgeteilt, aber nicht
+gefragt: der Rundenbonus ist nicht eingeschaltet; will er ihn trotzdem, dann nur
+Imposter +2 (Offen, Punkt 1). Ohne sein Ja wird nichts davon gebaut oder gemergt.
