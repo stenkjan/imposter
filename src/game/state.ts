@@ -44,7 +44,11 @@ export type ScoreRules = {
    * it started — which is also why a score may go negative.
    */
   civilianEjected: number
-  /** Flat bonus for the side that takes the round; off by default. */
+  /**
+   * Flat bonus for the side that takes the round; off by default. It looks
+   * like a cure for drawn games and is the opposite for the civilians' half:
+   * everyone who never held the card collects it alike, and they finish level.
+   */
   civilianWin: number
   imposterWin: number
 }
@@ -76,7 +80,21 @@ export type Settings = {
   points: ScoreRules
 }
 
-export type Player = { id: string; name: string; score: number }
+export type Player = {
+  id: string
+  name: string
+  score: number
+  /**
+   * The two tie-breaks, kept beside the score and never part of it. Absent on
+   * a game that was already running when they were introduced.
+   *
+   * `asImposter`: points paid out in rounds this player held the card.
+   * `suspected`: votes civilians cast against them — or, on one phone, how
+   * often the table's single vote landed on them.
+   */
+  asImposter?: number
+  suspected?: number
+}
 
 export type Round = {
   index: number
@@ -106,6 +124,12 @@ export type Round = {
    * from telling everyone whose vote just landed on an imposter.
    */
   earned: Record<string, number>
+  /**
+   * Votes against each player this round, for the tie-break. Held back like
+   * `earned`: a count that moved mid-round would show how many of the votes on
+   * someone came from civilians — and so how many came from an imposter.
+   */
+  against: Record<string, number>
 }
 
 export type GameState = {
@@ -292,6 +316,7 @@ export function makeRound(
     pausedAt: null,
     clockExpired: false,
     earned: {},
+    against: {},
   }
 }
 
@@ -311,7 +336,7 @@ export function createGame(
   return {
     id: newGameId(),
     settings,
-    players: players.map((p) => ({ ...p, score: 0 })),
+    players: players.map((p) => ({ ...p, score: 0, asImposter: 0, suspected: 0 })),
     round,
     phase: 'reveal',
     usedWords: [wordKey(round)],
@@ -368,9 +393,24 @@ function bankAll(round: Round, ids: readonly string[], points: number): Round {
   return ids.reduce((acc, id) => bank(acc, id, points), round)
 }
 
+/** One more vote against `id`; counted for the tie-break, never for points. */
+function suspect(round: Round, id: string): Round {
+  // `against` is missing on a round dealt before the tie-break existed.
+  const against = round.against ?? {}
+  return { ...round, against: { ...against, [id]: (against[id] ?? 0) + 1 } }
+}
+
 /** Everything the round banked, paid out in one go. */
 function payOut(state: GameState, round: Round): Player[] {
-  return state.players.map((p) => ({ ...p, score: p.score + (round.earned[p.id] ?? 0) }))
+  return state.players.map((p) => {
+    const earned = round.earned[p.id] ?? 0
+    return {
+      ...p,
+      score: p.score + earned,
+      asImposter: (p.asImposter ?? 0) + (round.imposterIds.includes(p.id) ? earned : 0),
+      suspected: (p.suspected ?? 0) + (round.against?.[p.id] ?? 0),
+    }
+  })
 }
 
 function finish(state: GameState, round: Round): GameState {
@@ -437,14 +477,19 @@ export function reduce(state: GameState, action: Action): GameState {
       let next: Round = { ...round, ejectedId: action.playerId }
       if (action.votes) {
         for (const [voter, target] of Object.entries(action.votes)) {
-          const rightGuess = target && round.imposterIds.includes(target)
-          if (rightGuess && !round.imposterIds.includes(voter)) {
-            next = bank(next, voter, points.voteCorrect)
-          }
+          // An imposter's vote is a move, not a suspicion: it earns nothing
+          // and it does not count against whoever it was aimed at.
+          if (!target || round.imposterIds.includes(voter)) continue
+          next = suspect(next, target)
+          if (round.imposterIds.includes(target)) next = bank(next, voter, points.voteCorrect)
         }
-      } else if (action.playerId && round.imposterIds.includes(action.playerId)) {
-        // One phone: the table votes as one, so the credit is shared.
-        next = bankAll(next, aliveCivilians(round), points.voteCorrect)
+      } else if (action.playerId) {
+        // One phone: the table votes as one, so the suspicion is one vote and
+        // the credit is shared.
+        next = suspect(next, action.playerId)
+        if (round.imposterIds.includes(action.playerId)) {
+          next = bankAll(next, aliveCivilians(round), points.voteCorrect)
+        }
       }
       return { ...state, phase: 'ejected', round: next }
     }
@@ -506,11 +551,50 @@ export function reduce(state: GameState, action: Action): GameState {
   }
 }
 
-export function standings(players: Player[]): Player[] {
-  return players.slice().sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+// ---------------------------------------------------------------- the table
+
+/** What a ranking needs from a player; a room's view of one fits as well. */
+export type Ranked = { name: string; score: number; asImposter?: number; suspected?: number }
+
+/** Which tie-break told two players apart. */
+export type TieBreak = 'asImposter' | 'suspected'
+
+/**
+ * Points first. Level on points, the one who earned more of them holding the
+ * card goes ahead, because those are the hard ones; still level, the one the
+ * civilians voted against less often. Whoever is level on all three played
+ * the same game, and shares the place.
+ */
+function compare(a: Ranked, b: Ranked): number {
+  return (
+    b.score - a.score ||
+    (b.asImposter ?? 0) - (a.asImposter ?? 0) ||
+    (a.suspected ?? 0) - (b.suspected ?? 0)
+  )
 }
 
-export function winners(players: Player[]): Player[] {
-  const top = Math.max(...players.map((p) => p.score))
-  return players.filter((p) => p.score === top)
+export function standings<P extends Ranked>(players: readonly P[]): P[] {
+  return players.slice().sort((a, b) => compare(a, b) || a.name.localeCompare(b.name))
 }
+
+export type Verdict<P> = {
+  winners: P[]
+  /** Everyone on the top score — more than the winners when a tie-break decided. */
+  level: P[]
+  /** The tie-break that made the last cut, or null when points alone settled it. */
+  decidedBy: TieBreak | null
+}
+
+export function verdict<P extends Ranked>(players: readonly P[]): Verdict<P> {
+  const table = standings(players)
+  const first = table[0]
+  if (!first) return { winners: [], level: [], decidedBy: null }
+  const level = table.filter((p) => p.score === first.score)
+  const ahead = level.filter((p) => (p.asImposter ?? 0) === (first.asImposter ?? 0))
+  const winners = ahead.filter((p) => (p.suspected ?? 0) === (first.suspected ?? 0))
+  const decidedBy =
+    winners.length < ahead.length ? 'suspected' : ahead.length < level.length ? 'asImposter' : null
+  return { winners, level, decidedBy }
+}
+
+export const winners = <P extends Ranked>(players: readonly P[]): P[] => verdict(players).winners

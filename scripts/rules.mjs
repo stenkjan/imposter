@@ -25,8 +25,17 @@ const server = await createServer({
 })
 const { pickImposters, buildOrder } = await server.ssrLoadModule('/src/game/fairness.ts')
 const state = await server.ssrLoadModule('/src/game/state.ts')
-const { createGame, defaultSettings, makeRound, normaliseSettings, reduce, roundHint, roundWord } =
-  state
+const {
+  createGame,
+  defaultSettings,
+  makeRound,
+  normaliseSettings,
+  reduce,
+  roundHint,
+  roundWord,
+  standings,
+  verdict,
+} = state
 const { CATEGORIES } = await server.ssrLoadModule('/src/game/words.ts')
 
 let passed = 0
@@ -282,6 +291,132 @@ check(
   normaliseSettings({ points: { voteCorrect: 2 } }, 5).points.civilianEjected === 1,
 )
 
+// --------------------------------------------------------------- Rundenbonus
+
+section('Rundenbonus')
+
+// Der Bonus bleibt aus: am einen Handy bekommen ihn alle, die nie die Karte
+// hatten, gleich — und stehen am Ende punktgleich oben.
+check(
+  'der Rundenbonus ist aus, solange ihn niemand einschaltet',
+  settings.points.civilianWin === 0 && settings.points.imposterWin === 0,
+)
+const fresh = { ...settings.points, civilianWin: 1, imposterWin: 2 }
+
+// a wird sofort erwischt und rät daneben: die Runde gehört den Zivilisten.
+let bonus = opening({ points: fresh })
+bonus = reduce(reduce(bonus, { type: 'toVote' }), {
+  type: 'eject',
+  playerId: 'a',
+  votes: { b: 'a', c: 'a', d: 'a', e: 'b', a: 'b' },
+})
+bonus = reduce(reduce(bonus, { type: 'resolveEjection' }), { type: 'lastChance', correct: false })
+check('wer richtig tippt und gewinnt, hat zwei Punkte', byId(bonus, 'b') === 2 && byId(bonus, 'd') === 2)
+check('der Bonus gilt auch für die, die daneben lag', byId(bonus, 'e') === 1)
+check('der erwischte Imposter bekommt keinen Bonus', byId(bonus, 'a') === 0)
+
+// Drei am Tisch, die Falsche fliegt: die Runde gehört dem Imposter.
+let heist = opening({ points: fresh })
+heist = { ...heist, round: { ...heist.round, alive: ['a', 'b', 'c'] } }
+heist = reduce(reduce(heist, { type: 'toVote' }), { type: 'eject', playerId: 'b', votes: { c: 'b' } })
+heist = reduce(heist, { type: 'resolveEjection' })
+check(
+  'der siegreiche Imposter bekommt Überleben plus Bonus',
+  heist.phase === 'roundEnd' && byId(heist, 'a') === 3,
+  String(byId(heist, 'a')),
+)
+check('die Zivilisten bekommen dann keinen', byId(heist, 'c') === 0 && byId(heist, 'b') === -1)
+
+const chosen = normaliseSettings({ points: { civilianWin: 3, imposterWin: 0 } }, 5)
+check(
+  'ein selbst gewählter Bonus bleibt, wie er gespeichert ist',
+  chosen.points.civilianWin === 3 && chosen.points.imposterWin === 0,
+)
+
+// --------------------------------------------------------------- Stichregel
+
+section('Stichregel')
+
+// b und c tippen richtig, d verdächtigt b, a (Imposter) stimmt taktisch gegen c.
+let tied = opening({ points: fresh })
+tied = reduce(reduce(tied, { type: 'toVote' }), {
+  type: 'eject',
+  playerId: 'a',
+  votes: { b: 'a', c: 'a', e: 'a', d: 'b', a: 'c' },
+})
+check('Stimmen von Zivilisten zählen als Verdacht', tied.round.against.a === 3 && tied.round.against.b === 1)
+check('die Stimme des Imposters zählt nicht als Verdacht', !tied.round.against.c)
+check(
+  'mitten in der Runde steht kein Verdacht am Konto',
+  tied.players.every((p) => p.suspected === 0),
+)
+tied = reduce(reduce(tied, { type: 'resolveEjection' }), { type: 'lastChance', correct: true })
+const seat = (g, id) => g.players.find((p) => p.id === id)
+check(
+  'zum Rundenende wird der Verdacht gutgeschrieben',
+  seat(tied, 'a').suspected === 3 && seat(tied, 'b').suspected === 1 && seat(tied, 'c').suspected === 0,
+)
+check(
+  'Punkte aus der Imposter-Runde werden eigens gezählt',
+  seat(tied, 'a').asImposter === 1 && seat(tied, 'b').asImposter === 0,
+  JSON.stringify(tied.players),
+)
+check('und ändern den Punktestand nicht', seat(tied, 'a').score === 1 && seat(tied, 'b').score === 2)
+
+// b, c und e stehen bei zwei Punkten; nur b wurde verdächtigt.
+const call = verdict(tied.players)
+check(
+  'punktgleich fällt zurück, wer öfter verdächtigt wurde',
+  call.level.length === 3 &&
+    call.winners.map((p) => p.id).sort().join() === 'c,e' &&
+    call.decidedBy === 'suspected',
+  JSON.stringify(call),
+)
+check(
+  'die Tabelle folgt derselben Reihenfolge',
+  standings(tied.players).map((p) => p.id).join() === 'c,e,b,a,d',
+  standings(tied.players).map((p) => p.id).join(),
+)
+
+const row = (name, score, asImposter = 0, suspected = 0) => ({ name, score, asImposter, suspected })
+const clear = verdict([row('A', 5), row('B', 4, 3, 0)])
+check('Punkte gehen vor jeder Stichregel', clear.winners[0].name === 'A' && clear.decidedBy === null)
+const byCard = verdict([row('A', 5, 0, 0), row('B', 5, 2, 4), row('C', 3)])
+check(
+  'punktgleich gewinnt zuerst, wer als Imposter mehr geholt hat',
+  byCard.winners.length === 1 && byCard.winners[0].name === 'B' && byCard.decidedBy === 'asImposter',
+)
+const byCalm = verdict([row('A', 5, 2, 3), row('B', 5, 2, 1), row('C', 5, 0, 0)])
+check(
+  'danach, wer seltener verdächtigt wurde',
+  byCalm.winners.length === 1 && byCalm.winners[0].name === 'B' && byCalm.decidedBy === 'suspected',
+)
+const shared = verdict([row('A', 5, 1, 2), row('B', 5, 1, 2), row('C', 5, 0, 0)])
+check(
+  'wer in allem gleich ist, teilt sich den Sieg',
+  shared.winners.length === 2 && shared.level.length === 3 && shared.decidedBy === 'asImposter',
+)
+const deadHeat = verdict([row('A', 5, 1, 2), row('B', 5, 1, 2)])
+check(
+  'ein echtes Unentschieden bleibt eines',
+  deadHeat.winners.length === 2 && deadHeat.decidedBy === null,
+)
+
+// Eine Partie, die vor der Stichregel begonnen hat, kennt die Zähler nicht.
+let older = opening({ points: fresh })
+older = {
+  ...older,
+  players: older.players.map(({ id, name, score }) => ({ id, name, score })),
+  round: (({ against, ...rest }) => rest)(older.round),
+}
+older = reduce(reduce(older, { type: 'toVote' }), { type: 'eject', playerId: 'a', votes: { b: 'a' } })
+older = reduce(reduce(older, { type: 'resolveEjection' }), { type: 'lastChance', correct: false })
+check(
+  'eine laufende Partie von früher rechnet ohne Fehler weiter',
+  older.phase === 'roundEnd' && seat(older, 'a').suspected === 1 && byId(older, 'b') === 2,
+  JSON.stringify(older.players),
+)
+
 // --------------------------------------------------------------- ein Handy
 
 section('Ein Handy')
@@ -291,6 +426,10 @@ solo = reduce(reduce(solo, { type: 'toVote' }), { type: 'eject', playerId: 'a' }
 check(
   'ohne Stimmzettel teilt sich der Tisch den Punkt',
   ['b', 'c', 'd', 'e'].every((id) => solo.round.earned[id] === 1) && !solo.round.earned.a,
+)
+check(
+  'die eine Stimme des Tisches zählt als ein Verdacht',
+  solo.round.against.a === 1 && Object.keys(solo.round.against).length === 1,
 )
 
 // --------------------------------------------------------------- Wörter

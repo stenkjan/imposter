@@ -114,6 +114,9 @@ const de = {
   finalTitle: 'Endstand',
   winnerIs: '{name} gewinnt',
   itIsATie: 'Unentschieden',
+  tieShared: '{names} teilen sich den Sieg',
+  tieBrokenAsImposter: 'Punktgleich mit {names}. Stichregel: mehr Punkte als Imposter',
+  tieBrokenSuspected: 'Punktgleich mit {names}. Stichregel: seltener verdächtigt',
   playAgain: 'Nochmal spielen',
   newLineup: 'Spieler ändern',
   // Online
@@ -191,6 +194,8 @@ const de = {
   // Punkte
   scoring: 'Punkte',
   scoringHint: 'Was eine Runde wert ist. 0 schaltet eine Regel ab.',
+  tieBreakHint:
+    'Punktgleich am Ende? Dann gewinnt, wer als Imposter mehr Punkte geholt hat – danach, wer seltener verdächtigt wurde.',
   ptVoteCorrect: 'Richtig getippt',
   ptVoteCorrectHint: 'Für jede Stimme, die auf einem Imposter landet',
   ptImposterSurvive: 'Als Imposter überlebt',
@@ -337,6 +342,9 @@ const en: Dict = {
   finalTitle: 'Final scores',
   winnerIs: '{name} wins',
   itIsATie: 'It is a tie',
+  tieShared: '{names} share the win',
+  tieBrokenAsImposter: 'Level on points with {names}. Tie-break: more points as imposter',
+  tieBrokenSuspected: 'Level on points with {names}. Tie-break: suspected less often',
   playAgain: 'Play again',
   newLineup: 'Change players',
   modeSamePhone: 'One phone',
@@ -411,6 +419,8 @@ const en: Dict = {
 
   scoring: 'Points',
   scoringHint: 'What a round is worth. 0 switches a rule off.',
+  tieBreakHint:
+    'Level on points at the end? Then whoever earned more as imposter wins — after that, whoever was suspected less often.',
   ptVoteCorrect: 'Right call',
   ptVoteCorrectHint: 'For every vote that lands on an imposter',
   ptImposterSurvive: 'Survived as imposter',

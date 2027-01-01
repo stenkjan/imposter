@@ -90,6 +90,37 @@ in der Runde steigt, würde verraten, wer richtig getippt hat – deshalb sammel
 ihre Punkte in `round.earned` und schreibt sie erst am Rundenende gut. Die Wertung zeigt
 dann neben jedem Namen, was die Runde eingebracht hat.
 
+### Stichregel
+
+Punktgleich an der Spitze entscheidet am Spielende:
+
+1. **Mehr Punkte als Imposter.** Wer in den Runden mit der Karte mehr geholt hat, geht
+   vor – das sind die schweren Punkte.
+2. **Seltener verdächtigt.** Im Online-Raum zählt jede Stimme eines Zivilisten gegen
+   dich, am einen Handy jedes Mal, wenn die Abstimmung des Tisches auf dir landet. Die
+   Stimme eines Imposters ist ein Spielzug und zählt nicht als Verdacht.
+3. Wer in allem gleich ist, hat dieselbe Partie gespielt und **teilt sich den Sieg**.
+
+Beide Zähler stehen neben dem Punktestand, ändern ihn nie und werden wie die Punkte erst
+am Rundenende gutgeschrieben. Der Endstand nennt die Regel, die entschieden hat.
+
+Gemessen mit dem echten Regelwerk, 10.000 simulierte Partien je Zeile, drei Runden, ein
+Tisch, der zu 80 % richtig tippt. Die Stimmen sind gewürfelt, kein echter Tisch:
+
+| Geteilter Sieg | nur Punkte | mit Stichregel |
+|---|---|---|
+| Online-Raum, 4 Spieler | 49 % | 6 % |
+| Online-Raum, 5 Spieler | 63 % | 9 % |
+| Ein Handy, 4 Spieler | 51 % | 24 % |
+| Ein Handy, 5 Spieler | 67 % | 37 % |
+
+Am einen Handy bleibt mehr übrig, weil der Tisch dort als Ganzes abstimmt: zwei, die nie
+die Karte hatten und nie geflogen sind, haben dieselbe Partie gespielt. Dagegen hilft nur,
+dass jeder die Karte bekommt – so viele Runden wie Spieler drücken die 37 % auf 22 %.
+
+Der Rundenbonus bleibt deshalb aus. Die Zivilisten-Hälfte bekommt jeder gleich, der nie
+Imposter war; mit ihr steigen die 37 % auf 69 %.
+
 ## Der Hinweis für den Imposter
 
 Nur die Kategorie zu kennen war zu wenig: wer bei „Tiere" als Zweiter dran ist, rät
