@@ -6,6 +6,8 @@
  * Names are merged case-insensitively; the most recent spelling wins.
  */
 
+import { winners, type Ranked } from './state.js'
+
 const KEY = 'imposter.leaderboard'
 const SEEN_KEY = 'imposter.leaderboard.seen'
 const SEEN_LIMIT = 40
@@ -65,13 +67,14 @@ export function readLeaderboard(): LeaderboardRow[] {
  * Adds one finished game. `gameId` makes this idempotent: a re-render, a
  * reload or a second device watching the same room cannot double-count.
  */
-export function recordGame(gameId: string, players: Array<{ name: string; score: number }>): void {
+export function recordGame(gameId: string, players: readonly Ranked[]): void {
   if (!gameId || players.length === 0) return
 
   const seen = read<string[]>(SEEN_KEY, [])
   if (seen.includes(gameId)) return
 
-  const top = Math.max(...players.map((p) => p.score))
+  // The same verdict the final screen shows, tie-breaks included.
+  const won = winners(players)
   const store = read<Store>(KEY, {})
 
   for (const player of players) {
@@ -83,7 +86,7 @@ export function recordGame(gameId: string, players: Array<{ name: string; score:
       games: current.games + 1,
       points: current.points + player.score,
       // A goalless game has no winner to crown.
-      wins: current.wins + (top > 0 && player.score === top ? 1 : 0),
+      wins: current.wins + (player.score > 0 && won.includes(player) ? 1 : 0),
     }
   }
 

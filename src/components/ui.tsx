@@ -1,5 +1,7 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import type { Translate } from '../game/i18n'
 import { portraitFor } from '../game/portraits'
+import { verdict, type Ranked } from '../game/state'
 import { IconBack } from './icons'
 import { avatarColor, initials } from './Characters'
 import { usePortraitCard } from './PortraitCard'
@@ -129,6 +131,22 @@ export function Segmented<T extends string | number>({
  * What a round did to one score. A loss gets a real minus and its own colour:
  * "+-1" in green would read as a typo, not as a point taken away.
  */
+/**
+ * The line under a final table: who shares the win, or which tie-break gave it
+ * to one player. Empty when points alone settled it.
+ */
+export function TieNote({ t, players }: { t: Translate; players: readonly Ranked[] }) {
+  const { winners, level, decidedBy } = verdict(players)
+  const names = (list: readonly Ranked[]) => list.map((p) => p.name).join(', ')
+  if (winners.length > 1) {
+    return <p className="hint">{t('tieShared', { names: names(winners) })}</p>
+  }
+  if (!decidedBy) return null
+  const beaten = level.filter((p) => !winners.includes(p))
+  const key = decidedBy === 'asImposter' ? 'tieBrokenAsImposter' : 'tieBrokenSuspected'
+  return <p className="hint">{t(key, { names: names(beaten) })}</p>
+}
+
 export function Gain({ points }: { points?: number | null }) {
   if (!points) return null
   return points > 0 ? (

@@ -234,6 +234,9 @@ export function SettingsScreen({
               prefix={rule.minus ? '−' : ''}
             />
           ))}
+          <p className="hint" style={{ textAlign: 'left', marginTop: 8 }}>
+            {t('tieBreakHint')}
+          </p>
         </div>
 
         <div className="card">

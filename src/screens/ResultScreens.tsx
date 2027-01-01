@@ -12,7 +12,7 @@ import {
 } from '../game/state'
 import { Crew } from '../components/Characters'
 import { LeaderboardSheet } from '../components/LeaderboardSheet'
-import { Avatar, Gain, TopBar } from '../components/ui'
+import { Avatar, Gain, TieNote, TopBar } from '../components/ui'
 
 function ScoreList({
   state,
@@ -24,13 +24,13 @@ function ScoreList({
   earned?: Record<string, number> | null
 }) {
   const table = standings(state.players)
-  const top = table[0]?.score ?? 0
+  const ahead = winners(state.players)
   // Only crown an outright leader — a four-way tie in gold reads as noise.
-  const soleLeader = top > 0 && table.filter((p) => p.score === top).length === 1
+  const leader = ahead.length === 1 && ahead[0].score > 0 ? ahead[0] : null
   return (
     <ul className="score-list">
       {table.map((p, i) => (
-        <li key={p.id} className={soleLeader && p.score === top ? 'score-row lead' : 'score-row'}>
+        <li key={p.id} className={p === leader ? 'score-row lead' : 'score-row'}>
           <span className="rank">{i + 1}</span>
           <Avatar name={p.name} size={30} points={p.score} />
           <span className="name">{p.name}</span>
@@ -254,6 +254,7 @@ export function GameEndScreen({
           <Crew tone="civilian" size={62} />
         </div>
         <h2 style={{ fontSize: 'clamp(24px, 7vw, 32px)' }}>{title}</h2>
+        <TieNote t={t} players={state.players} />
       </div>
 
       <div className="scroll">

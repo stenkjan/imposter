@@ -391,6 +391,77 @@ section('Unschuldig rausgewaehlt')
   )
 }
 
+// --------------------------------------------------------------- the tie-break
+
+section('Stichregel')
+{
+  // Vier am Tisch, eine Runde. Zwei Zivilisten enden punktgleich, aber nur
+  // einer von beiden wurde von einem Zivilisten verdaechtigt.
+  const owner = await post('/api/room', { op: 'create', name: 'Stich', lang: 'de' })
+  const seats = [owner]
+  for (const name of ['Rosa', 'Sepp', 'Toni']) {
+    seats.push(await post('/api/room', { op: 'join', code: owner.code, name }))
+  }
+  const defaults = (await snapshot(owner)).settings
+  check(
+    'ein neuer Raum hat keinen Rundenbonus',
+    defaults.points.civilianWin === 0 && defaults.points.imposterWin === 0,
+    JSON.stringify(defaults.points),
+  )
+  await act(owner, { type: 'settings', settings: { ...defaults, rounds: 1, timerSeconds: 0 } })
+  await act(owner, { type: 'start' })
+  const hands = []
+  for (const p of seats) hands.push({ seat: p, round: (await snapshot(p)).round })
+  const culprit = hands.find((h) => h.round.imposter).seat
+  const [doubted, trusted, doubter] = hands.filter((h) => !h.round.imposter).map((h) => h.seat)
+  for (const p of seats) await act(p, { type: 'ready' })
+  await act(owner, { type: 'toVote' })
+  // Zwei tippen richtig, eine verdaechtigt eine Zivilistin, und der Imposter
+  // stimmt taktisch gegen die andere: seine Stimme darf nicht als Verdacht zaehlen.
+  const ballot = new Map([
+    [doubted, culprit],
+    [trusted, culprit],
+    [doubter, doubted],
+    [culprit, trusted],
+  ])
+  let table
+  for (const [voter, target] of ballot) {
+    table = await act(voter, { type: 'vote', targetId: target.playerId })
+  }
+  const of = (seat) => table.players.find((p) => p.id === seat.playerId)
+  check('der Imposter fliegt', table.round.ejectedWasImposter === true, JSON.stringify(table.round))
+  check(
+    'mitten in der Runde ist kein Verdacht zu sehen',
+    table.players.every((p) => p.suspected === 0 && p.asImposter === 0),
+    JSON.stringify(table.players),
+  )
+  await act(owner, { type: 'resolve' })
+  table = await act(owner, { type: 'lastChance', correct: false })
+  check('die Runde ist gewertet', table.round.phase === 'roundEnd', table.round.phase)
+  check(
+    'die beiden Treffer stehen punktgleich bei eins',
+    of(doubted).score === 1 && of(trusted).score === 1 && of(doubter).score === 0,
+    JSON.stringify(table.players.map((p) => p.score)),
+  )
+  check(
+    'der Verdacht einer Zivilistin zaehlt',
+    of(doubted).suspected === 1 && of(culprit).suspected === 2,
+    JSON.stringify(table.players.map((p) => p.suspected)),
+  )
+  check(
+    'die Stimme des Imposters zaehlt nicht als Verdacht',
+    of(trusted).suspected === 0,
+    String(of(trusted).suspected),
+  )
+  table = await act(owner, { type: 'nextRound' })
+  check(
+    'der Endstand traegt beide Zaehler',
+    table.round.phase === 'gameEnd' &&
+      table.players.every((p) => Number.isInteger(p.suspected) && Number.isInteger(p.asImposter)),
+    JSON.stringify(table.players),
+  )
+}
+
 // --------------------------------------------------------------- the clock
 
 section('Rundenuhr')

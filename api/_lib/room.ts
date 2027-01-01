@@ -201,12 +201,14 @@ export async function viewFor(room: Room, playerId: string, version: number): Pr
   }
 
   // Scores live on the running game, not on the room roster.
-  const scores = new Map((game?.players ?? room.players).map((p) => [p.id, p.score]))
+  const seats = new Map((game?.players ?? room.players).map((p) => [p.id, p]))
 
   const players: PlayerView[] = room.players.map((p) => ({
     id: p.id,
     name: p.name,
-    score: scores.get(p.id) ?? 0,
+    score: seats.get(p.id)?.score ?? 0,
+    asImposter: seats.get(p.id)?.asImposter ?? 0,
+    suspected: seats.get(p.id)?.suspected ?? 0,
     online: online.has(p.id) || p.id === playerId,
     ready: ready.has(p.id),
     voted: p.id in votes,

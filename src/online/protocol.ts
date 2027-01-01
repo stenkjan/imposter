@@ -13,6 +13,9 @@ export type PlayerView = {
   id: string
   name: string
   score: number
+  /** The two tie-breaks; they only move when a round is scored, like the score. */
+  asImposter: number
+  suspected: number
   online: boolean
   ready: boolean
   voted: boolean

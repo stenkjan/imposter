@@ -6,8 +6,8 @@ import { RoleCard } from '../components/RoleCard'
 import { LeaderboardSheet } from '../components/LeaderboardSheet'
 import { PortraitProvider } from '../components/PortraitCard'
 import { recordGame } from '../game/leaderboard'
-import { MIN_PLAYERS } from '../game/state'
-import { Avatar, Gain, Sheet, TopBar } from '../components/ui'
+import { MIN_PLAYERS, standings, winners } from '../game/state'
+import { Avatar, Gain, Sheet, TieNote, TopBar } from '../components/ui'
 import {
   IconCheck,
   IconCrown,
@@ -735,13 +735,13 @@ function Scores({
   view: RoomView
   earned?: Record<string, number> | null
 }) {
-  const table = [...view.players].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
-  const top = table[0]?.score ?? 0
-  const soleLeader = top > 0 && table.filter((p) => p.score === top).length === 1
+  const table = standings(view.players)
+  const ahead = winners(view.players)
+  const leader = ahead.length === 1 && ahead[0].score > 0 ? ahead[0] : null
   return (
     <ul className="score-list">
       {table.map((p, i) => (
-        <li key={p.id} className={soleLeader && p.score === top ? 'score-row lead' : 'score-row'}>
+        <li key={p.id} className={p === leader ? 'score-row lead' : 'score-row'}>
           <span className="rank">{i + 1}</span>
           <Avatar name={p.name} size={30} points={p.score} />
           <span className="name">{p.name}</span>
@@ -769,6 +769,10 @@ function RoundEnd({ t, view, live, act, refresh, onLeave }: Props) {
   const impostersWon = round.outcome === 'imposters'
   const youAreHost = isHost(view)
   const host = byId(view, view.hostId)
+  // The room's final screen names the winner like the one-phone screen does;
+  // "final scores" alone left the table to work out a tie-break by itself.
+  const top = winners(view.players)
+  const finalTitle = top.length === 1 ? t('winnerIs', { name: top[0].name }) : t('itIsATie')
   const imposterNames = (round.imposterIds ?? [])
     .map((id) => byId(view, id)?.name)
     .filter(Boolean)
@@ -788,7 +792,8 @@ function RoundEnd({ t, view, live, act, refresh, onLeave }: Props) {
 
       <div className="verdict" style={{ flex: 'none', paddingBlock: 6 }}>
         <Crew tone={impostersWon ? 'imposter' : 'civilian'} size={84} />
-        <h2>{last ? t('finalTitle') : impostersWon ? t('impostersWin') : t('civiliansWin')}</h2>
+        <h2>{last ? finalTitle : impostersWon ? t('impostersWin') : t('civiliansWin')}</h2>
+        {last && <TieNote t={t} players={view.players} />}
       </div>
 
       <div className="scroll">
