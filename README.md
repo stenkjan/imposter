@@ -88,27 +88,33 @@ dann neben jedem Namen, was die Runde eingebracht hat.
 ## Der Hinweis für den Imposter
 
 Nur die Kategorie zu kennen war zu wenig: wer bei „Tiere" als Zweiter dran ist, rät
-blind. Deshalb hat jedes der 200 Wörter einen **Nachbarn**, den der Imposter statt des
-Wortes sieht – „Nashorn" für „Elefant", „Eislaufen" für „Eishockey", „Dirndl" für
+blind. Deshalb hat jedes der 200 Wörter einen **Hinweis**, den der Imposter statt des
+Wortes sieht – „Giraffe" für „Elefant", „Strandbar" für „Skihütte", „Kilt" für
 „Lederhose".
 
-Der Nachbar ist ein Geschwister, kein Synonym. Er soll so nah sein, dass ein Hinweis,
-der auf ihn passt, meist auch auf das echte Wort passt, und so weit weg, dass mehrere
-Wörter in Frage kommen. „Rüssel" wäre die Lösung mit Umweg, „Nashorn" sagt nur: groß,
-grau, Afrika.
+Der Hinweis ist ein Cousin, kein Zwilling. Er teilt mit dem Wort die Gegend, aber
+weder die Form noch den Zweck noch einen Wortteil. Die erste Fassung war dafür zu nah:
+„Almhütte" für „Skihütte" tauscht eine Silbe, und alles, was der Imposter darüber sagt,
+stimmt. „Strandbar" sagt Urlaub, Getränke, Musik – ob draußen Schnee liegt, muss er
+weiter erraten.
+
+Die Probe für ein Paar: von den drei Dingen, die jemand zuerst über den Hinweis sagen
+würde, soll etwa eines auch auf das Wort passen. Passen alle drei, spielt der Imposter
+wie ein Zivilist. Passt keines, hilft der Hinweis nicht mehr als die Kategorie.
 
 | Stufe | Der Imposter sieht |
 |---|---|
-| **Wort** (Standard) | Kategorie und den Nachbarn |
+| **Wort** (Standard) | Kategorie und den Hinweis |
 | Kategorie | nur die Kategorie – das Spiel von früher |
 | Aus | nichts |
 
-Zwei Regeln prüft `npm run test:rules` für die ganze Bank: kein Hinweis enthält sein
-Wort oder steckt in ihm („Minigolf" für „Golf" fiele durch), und kein Hinweis ist
-selbst ein Wort der Bank – sonst bekäme der Tisch in einer späteren Runde als
-Geheimwort, was der Imposter gerade erst auf der Karte hatte. Die Rundenwertung zeigt
-den Hinweis allen; vorher kennt ihn nur der Imposter, denn ein Zivilist, der ihn
-wüsste, würde ihn aus jedem Satz heraushören.
+Drei Regeln prüft `npm run test:rules` für die ganze Bank: kein Hinweis enthält sein
+Wort oder steckt in ihm („Minigolf" für „Golf" fiele durch), Hinweis und Wort teilen
+keinen Wortteil ab vier Buchstaben („Haarbürste" für „Zahnbürste" fiele durch), und
+kein Hinweis ist selbst ein Wort der Bank – sonst bekäme der Tisch in einer späteren
+Runde als Geheimwort, was der Imposter gerade erst auf der Karte hatte. Die
+Rundenwertung zeigt den Hinweis allen; vorher kennt ihn nur der Imposter, denn ein
+Zivilist, der ihn wüsste, würde ihn aus jedem Satz heraushören.
 
 Wer die alte Einstellung „Hinweis an" gespeichert hat, landet automatisch auf *Wort*;
 nur ein bewusstes „aus" bleibt aus.
