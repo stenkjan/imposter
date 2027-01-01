@@ -104,8 +104,16 @@ stimmt. „Strandbar" sagt Urlaub, Getränke, Musik – ob draußen Schnee liegt
 weiter erraten.
 
 Die Probe für ein Paar: von den drei Dingen, die jemand zuerst über den Hinweis sagen
-würde, soll etwa eines auch auf das Wort passen. Passen alle drei, spielt der Imposter
-wie ein Zivilist. Passt keines, hilft der Hinweis nicht mehr als die Kategorie.
+würde, soll höchstens eines auch auf das Wort passen. Passen zwei oder drei, spielt der
+Imposter wie ein Zivilist. Dass der Hinweis trotzdem hilft, liegt an der Gegend, die er
+mit dem Wort teilt – das Vierte oder Fünfte, was man über ihn sagen würde.
+
+Nachgemessen ist das blind und maschinell, nicht am Tisch: zu jedem Hinweis drei
+Aussagen, geschrieben ohne das Wort zu kennen, danach einzeln gegen das Wort geprüft. Bei
+den 168 ersetzten Hinweisen der ersten Fassung passten im Schnitt 0,96 von drei Aussagen,
+bei 41 Paaren zwei oder drei („Almhütte": zwei). In der zweiten Fassung waren es im
+Schnitt 0,55 und noch 16 Paare. Neun davon sind ersetzt; sieben bleiben, weil Hinweis und
+Wort dort verschiedene Dinge sind („Rasenmäher" für „Staubsauger").
 
 | Stufe | Der Imposter sieht |
 |---|---|
