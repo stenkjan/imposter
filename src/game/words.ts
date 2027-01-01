@@ -11,8 +11,9 @@ export type Word = { de: string; en: string }
  * with one syllable swapped: everything they could say about it would be true.
  *
  * The test for a pair: of the three things a player would say first about the
- * hint, about one should also hold for the word. All three, and the imposter
- * plays like a civilian; none, and the hint is no better than the category.
+ * hint, at most one should also hold for the word. Two or three, and the
+ * imposter plays like a civilian. What keeps the hint useful is the setting it
+ * shares with the word, which is the fourth or fifth thing one would say.
  *
  * Three rules keep the hints honest, and `npm run test:rules` enforces them: a
  * hint never contains its word or the other way round; the two never share a
@@ -54,7 +55,7 @@ export const CATEGORIES: Category[] = [
       { de: 'Pferd', en: 'Horse', hint: { de: 'Kuh', en: 'Cow' } },
       { de: 'Ameise', en: 'Ant', hint: { de: 'Käfer', en: 'Beetle' } },
       { de: 'Eisbär', en: 'Polar bear', hint: { de: 'Rentier', en: 'Reindeer' } },
-      { de: 'Frosch', en: 'Frog', hint: { de: 'Ente', en: 'Duck' } },
+      { de: 'Frosch', en: 'Frog', hint: { de: 'Libelle', en: 'Dragonfly' } },
     ],
   },
   {
@@ -206,7 +207,7 @@ export const CATEGORIES: Category[] = [
       {
         de: 'Physiotherapeut',
         en: 'Physiotherapist',
-        hint: { de: 'Fitnesstrainer', en: 'Personal trainer' },
+        hint: { de: 'Krankenpfleger', en: 'Nurse' },
       },
       { de: 'Detektiv', en: 'Detective', hint: { de: 'Journalist', en: 'Journalist' } },
       { de: 'Steuerberater', en: 'Tax advisor', hint: { de: 'Anwalt', en: 'Lawyer' } },
@@ -252,7 +253,7 @@ export const CATEGORIES: Category[] = [
       { de: 'Waschmaschine', en: 'Washing machine', hint: { de: 'Mikrowelle', en: 'Microwave' } },
       { de: 'Kopfhörer', en: 'Headphones', hint: { de: 'Ohrstöpsel', en: 'Earplugs' } },
       { de: 'Klopapier', en: 'Toilet paper', hint: { de: 'Taschentuch', en: 'Tissue' } },
-      { de: 'Ladekabel', en: 'Charging cable', hint: { de: 'Steckdose', en: 'Power socket' } },
+      { de: 'Ladekabel', en: 'Charging cable', hint: { de: 'Batterie', en: 'Battery' } },
       { de: 'Kerze', en: 'Candle', hint: { de: 'Glühbirne', en: 'Light bulb' } },
       { de: 'Brille', en: 'Glasses', hint: { de: 'Fernglas', en: 'Binoculars' } },
       { de: 'Wecker', en: 'Alarm clock', hint: { de: 'Türklingel', en: 'Doorbell' } },
@@ -264,7 +265,7 @@ export const CATEGORIES: Category[] = [
       { de: 'Rucksack', en: 'Backpack', hint: { de: 'Zelt', en: 'Tent' } },
       { de: 'Taschenlampe', en: 'Flashlight', hint: { de: 'Laterne', en: 'Lantern' } },
       { de: 'Schere', en: 'Scissors', hint: { de: 'Zange', en: 'Pliers' } },
-      { de: 'Gießkanne', en: 'Watering can', hint: { de: 'Eimer', en: 'Bucket' } },
+      { de: 'Gießkanne', en: 'Watering can', hint: { de: 'Rasensprenger', en: 'Sprinkler' } },
     ],
   },
   {
@@ -291,7 +292,7 @@ export const CATEGORIES: Category[] = [
         en: 'Northern lights',
         hint: { de: 'Sternschnuppe', en: 'Shooting star' },
       },
-      { de: 'Sumpf', en: 'Swamp', hint: { de: 'Treibsand', en: 'Quicksand' } },
+      { de: 'Sumpf', en: 'Swamp', hint: { de: 'Reisfeld', en: 'Rice paddy' } },
       { de: 'Höhle', en: 'Cave', hint: { de: 'Bergwerk', en: 'Mine' } },
       { de: 'Windstille', en: 'Dead calm', hint: { de: 'Schwüle', en: 'Muggy heat' } },
       { de: 'Waldbrand', en: 'Wildfire', hint: { de: 'Dürre', en: 'Drought' } },
@@ -365,22 +366,22 @@ export const CATEGORIES: Category[] = [
       { de: 'Schlagzeug', en: 'Drum kit', hint: { de: 'E-Bass', en: 'Bass guitar' } },
       { de: 'Dudelsack', en: 'Bagpipes', hint: { de: 'Akkordeon', en: 'Accordion' } },
       { de: 'Karaoke', en: 'Karaoke', hint: { de: 'Pubquiz', en: 'Pub quiz' } },
-      { de: 'Festival', en: 'Festival', hint: { de: 'Campingurlaub', en: 'Camping trip' } },
-      { de: 'Ohrwurm', en: 'Earworm', hint: { de: 'Werbejingle', en: 'Advertising jingle' } },
+      { de: 'Festival', en: 'Festival', hint: { de: 'Kirtag', en: 'Village fair' } },
+      { de: 'Ohrwurm', en: 'Earworm', hint: { de: 'Klingelton', en: 'Ringtone' } },
       { de: 'Chor', en: 'Choir', hint: { de: 'Band', en: 'Band' } },
       { de: 'Techno', en: 'Techno', hint: { de: 'Hip-Hop', en: 'Hip hop' } },
       { de: 'Geige', en: 'Violin', hint: { de: 'Harfe', en: 'Harp' } },
       { de: 'Plattenspieler', en: 'Record player', hint: { de: 'Radio', en: 'Radio' } },
       { de: 'Blasmusik', en: 'Brass band', hint: { de: 'Jodeln', en: 'Yodelling' } },
       { de: 'Rapbattle', en: 'Rap battle', hint: { de: 'Streitgespräch', en: 'Debate' } },
-      { de: 'Klavierstunde', en: 'Piano lesson', hint: { de: 'Nachhilfe', en: 'Tutoring' } },
+      { de: 'Klavierstunde', en: 'Piano lesson', hint: { de: 'Tanzkurs', en: 'Dance class' } },
       {
         de: 'Kopfhörerkabel',
         en: 'Headphone cable',
         hint: { de: 'Lichterkette', en: 'Fairy lights' },
       },
       { de: 'Gitarrensolo', en: 'Guitar solo', hint: { de: 'Arie', en: 'Aria' } },
-      { de: 'Opernhaus', en: 'Opera house', hint: { de: 'Theater', en: 'Theatre' } },
+      { de: 'Opernhaus', en: 'Opera house', hint: { de: 'Kathedrale', en: 'Cathedral' } },
       {
         de: 'Weihnachtslied',
         en: 'Christmas carol',
