@@ -1,8 +1,8 @@
 # Stand: Imposter-Hinweise, Rollenkarten, Punkte
 
-Stand vom 01.01.2027, nach dem Merge von PR #6 (Stichregel). `master` steht auf
-`710dcfc`, der Vercel-Produktions-Deploy meldet laut GitHub-Status Erfolg. Offene eigene
-PRs gibt es außer dem für diese Datei keine.
+Stand vom 01.01.2027, geschrieben unmittelbar vor dem Merge von PR #7 (Rundenzahl folgt
+der Spielerzahl). Diese Datei kommt mit diesem Merge nach `master`. Jan hat danach
+angesagt: abschließen und Sitzung archivieren – es läuft also nichts mehr.
 
 ## Ziel
 
@@ -22,6 +22,20 @@ am Tisch fast immer ein Unentschieden.
   Buchstaben (die weibliche Endung „-in" zählt nicht). Die alte Liste fiel bei 34
   Paaren durch
 - `src/game/i18n.ts` – Karte sagt „Denk in Richtung", Einstellung „Ein Wort aus der Nähe"
+
+**Rundenzahl folgt der Spielerzahl – PR #7.** Jans Ansage: „ja, alles nach main,
+abschließen und Sitzung archivieren".
+
+- `src/game/state.ts` – `Settings.rounds` kennt `ROUNDS_PER_PLAYER` (0) und das ist die
+  Voreinstellung; `createGame` legt die Zahl für den Tisch fest (`roundsFor`), eine
+  laufende Partie trägt immer die fertige Zahl
+- `SETTINGS_VERSION = 2` und `readRounds`: eine gespeicherte Drei ohne Fassung war die
+  alte Voreinstellung und zieht auf „Auto" um, jede andere Zahl bleibt
+- `src/screens/SettingsScreen.tsx` – Auswahl „Auto | 1 | 3 | 5 | 8"
+- `api/_lib/room.ts` – die Rundenanzeige kommt aus der Partie, nicht aus der Raum-Einstellung
+- `scripts/rules.mjs` (94 Checks), `scripts/acceptance.mjs` (100 Checks lokal)
+- Im Browser: altes gespeichertes Setup mit 3 Runden zeigt „Auto" und spielt bei vier
+  Spielern „Runde 1/4", bei sechs „1/6"; gespeicherte 5 bleiben 5
 
 **Stichregel fürs Spielende – PR #6, auf `master`.** Jans Ansage: „Ja Standard und mergen".
 
@@ -88,12 +102,12 @@ Aus · Kategorie · Wort (PR #2), schwarz-weiße Rollenkarten (PR #3).
    Ein Handy, 5 Spieler: 37 % geteilte Siege ohne Bonus, 69 % mit +1/+2. Online 9 % gegen
    17 %. Nur Imposter +2 ist neutral (36 % / 9 %). Will Jan den Bonus trotzdem: nur die
    Imposter-Hälfte, und dann braucht es eine Übernahme für gespeicherte Einstellungen
-   (die 0 steht bei jedem im localStorage; war als `SETTINGS_VERSION` schon gebaut und
-   ist wieder entfernt).
-2. **Am einen Handy bleiben 24–37 % geteilte Siege.** Zwei, die nie die Karte hatten und
-   nie geflogen sind, sind dort nicht zu unterscheiden. Hebel: so viele Runden wie
-   Spieler als Standard (37 % → 22 %), eine strenge Kartenrotation, oder Einzelstimmen
-   auch am einen Handy. Nichts davon ist gebaut oder angefragt.
+   (die 0 steht bei jedem im localStorage; das Muster dafür ist `SETTINGS_VERSION` mit
+   `readRounds` in `src/game/state.ts`).
+2. **Am einen Handy bleiben auch mit einer Runde pro Spieler 17–22 % geteilte Siege.**
+   Zwei, die nie die Karte hatten und nie geflogen sind, sind dort nicht zu
+   unterscheiden. Weitere Hebel: eine strenge Kartenrotation oder Einzelstimmen auch am
+   einen Handy. Nichts davon ist gebaut oder angefragt.
 3. **Sind die Hinweise jetzt zu weit?** Der Blindtest kann das nicht sagen (siehe
    Fallstricke). Das zeigt nur ein echter Tisch.
 4. **PR #1 ist noch offen und lässt sich nicht mergen** (vom 19.09.2026, andere Sitzung,
@@ -129,16 +143,22 @@ Aus · Kategorie · Wort (PR #2), schwarz-weiße Rollenkarten (PR #3).
   und die Stichregel; Rundenbonus und Rundenzahl bleiben seine Entscheidung.
 - **Schwarz-weiße Karten statt „Schleier weg"**: das Imposter-Bild ist von sich aus
   feuerrot, ohne Angleichung verrät der Schein vom Handy die Rolle.
+- **„Auto" ist eine Null in `rounds`, kein eigener Schalter.** Ein zweites Feld neben
+  `rounds` hätte jeden Aufrufer, der nur `rounds: 2` setzt, still auf „pro Spieler"
+  gelassen.
+- **Keine Obergrenze für „Auto".** Zwölf am Tisch spielen zwölf Runden; wer kürzer will,
+  tippt 5 oder 8. Eine Deckelung hat Jan nicht angesagt.
 - **Gemergt wird nur auf ausdrückliche Ansage.** Für die Hinweis- und Punkte-Runde:
   „merge bitte selbst auf Main, nicht nachfragen"; für die Stichregel: „Ja Standard und
-  mergen". Für Neues gilt das nicht.
+  mergen"; für die Rundenzahl: „ja, alles nach main". Für Neues gilt das nicht.
 - **Merge per Rebase**, damit `master` linear bleibt.
 
 ## Fallstricke
 
 - **Eine Simulation nur für Online-Räume sagt nichts über das eine Handy.** Dort stimmt
   der Tisch als Ganzes ab, alle Zivilisten bekommen dasselbe. Jede Punkte-Änderung in
-  beiden Spielarten messen: `scratchpad/sim3.mjs` und `sim4.mjs` (nicht im Repo).
+  beiden Spielarten messen. Die Simulationsskripte lagen im Scratchpad der Sitzung und
+  sind mit ihr weg; sie spielten 10.000 Partien je Zeile mit `reduce` und `verdict`.
 - In welcher Spielart Jan spielt, ist nicht bekannt. „Alle bekommen dasselbe" spricht
   für ein Handy.
 
@@ -164,7 +184,8 @@ Aus · Kategorie · Wort (PR #2), schwarz-weiße Rollenkarten (PR #3).
 
 ## Nächster Schritt
 
-Jans Antwort abwarten. Gestellt ist die Frage: „Soll ich die Rundenzahl standardmäßig an
-die Spielerzahl koppeln und nach master mergen?" (Offen, Punkt 2). Mitgeteilt, aber nicht
-gefragt: der Rundenbonus ist nicht eingeschaltet; will er ihn trotzdem, dann nur
-Imposter +2 (Offen, Punkt 1). Ohne sein Ja wird nichts davon gebaut oder gemergt.
+Keiner, bis Jan sich meldet: die Sitzung ist auf seine Ansage abgeschlossen und
+archiviert. Kommt er wieder, ist der wahrscheinlichste Anlass ein Eindruck vom echten
+Tisch – sind die Hinweise jetzt zu weit (Offen, Punkt 3), und ist eine Runde pro Spieler
+bei großen Tischen zu lang. Mitgeteilt, aber von ihm nicht entschieden: der Rundenbonus
+ist nicht eingeschaltet; will er ihn trotzdem, dann nur Imposter +2 (Offen, Punkt 1).
