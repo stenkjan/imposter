@@ -7,7 +7,7 @@ import { LeaderboardSheet } from '../components/LeaderboardSheet'
 import { PortraitProvider } from '../components/PortraitCard'
 import { recordGame } from '../game/leaderboard'
 import { MIN_PLAYERS } from '../game/state'
-import { Avatar, Sheet, TopBar } from '../components/ui'
+import { Avatar, Gain, Sheet, TopBar } from '../components/ui'
 import {
   IconCheck,
   IconCrown,
@@ -746,7 +746,7 @@ function Scores({
           <Avatar name={p.name} size={30} points={p.score} />
           <span className="name">{p.name}</span>
           {/* Where the points came from is half the fun of the table. */}
-          {earned?.[p.id] ? <span className="gain">+{earned[p.id]}</span> : null}
+          <Gain points={earned?.[p.id]} />
           <span className="pts">
             {p.score}
             <small>{t('pointsShort')}</small>

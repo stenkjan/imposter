@@ -37,6 +37,13 @@ export type ScoreRules = {
   imposterGuess: number
   /** To every imposter alive when the clock runs out and the vote is forced. */
   clockSurvived: number
+  /**
+   * Taken from a civilian the table voted out. Stored as a positive number and
+   * subtracted, so every line in the settings counts up from zero. Looking
+   * guilty enough to be thrown out is the one way to end a round below where
+   * it started — which is also why a score may go negative.
+   */
+  civilianEjected: number
   /** Flat bonus for the side that takes the round; off by default. */
   civilianWin: number
   imposterWin: number
@@ -158,6 +165,7 @@ export const DEFAULT_POINTS: ScoreRules = {
   imposterSurvive: 1,
   imposterGuess: 1,
   clockSurvived: 1,
+  civilianEjected: 1,
   civilianWin: 0,
   imposterWin: 0,
 }
@@ -449,7 +457,10 @@ export function reduce(state: GameState, action: Action): GameState {
       const impostersLeft = aliveImposters(survivors)
       const civiliansLeft = aliveCivilians(survivors)
       // Everyone still wearing the card has survived this vote.
-      const next = bankAll(survivors, impostersLeft, points.imposterSurvive)
+      const survived = bankAll(survivors, impostersLeft, points.imposterSurvive)
+      const wronged =
+        round.ejectedId && !round.imposterIds.includes(round.ejectedId) ? round.ejectedId : null
+      const next = wronged ? bank(survived, wronged, -points.civilianEjected) : survived
 
       if (impostersLeft.length === 0) {
         const caught = { ...next, outcome: 'civilians' as const }

@@ -125,6 +125,19 @@ export function Segmented<T extends string | number>({
 }
 
 /** A small −/+ pair for a point rule; 0 reads as "off" rather than as a zero. */
+/**
+ * What a round did to one score. A loss gets a real minus and its own colour:
+ * "+-1" in green would read as a typo, not as a point taken away.
+ */
+export function Gain({ points }: { points?: number | null }) {
+  if (!points) return null
+  return points > 0 ? (
+    <span className="gain">+{points}</span>
+  ) : (
+    <span className="gain loss">−{-points}</span>
+  )
+}
+
 export function Stepper({
   value,
   onChange,
@@ -133,6 +146,7 @@ export function Stepper({
   offLabel,
   min = 0,
   max = 9,
+  prefix = '',
 }: {
   value: number
   onChange: (next: number) => void
@@ -141,6 +155,8 @@ export function Stepper({
   offLabel: string
   min?: number
   max?: number
+  /** Shown before a value that is on — the minus of a line that takes points away. */
+  prefix?: string
 }) {
   const step = (by: number) => onChange(Math.min(Math.max(value + by, min), max))
   return (
@@ -153,7 +169,7 @@ export function Stepper({
         <button onClick={() => step(-1)} disabled={value <= min} aria-label={`${title} −`}>
           −
         </button>
-        <span className={value ? 'value' : 'value off'}>{value || offLabel}</span>
+        <span className={value ? 'value' : 'value off'}>{value ? `${prefix}${value}` : offLabel}</span>
         <button onClick={() => step(1)} disabled={value >= max} aria-label={`${title} +`}>
           +
         </button>

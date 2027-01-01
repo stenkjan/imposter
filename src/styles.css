@@ -1557,3 +1557,8 @@ ul {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+.score-row .gain.loss {
+  background: rgba(240, 79, 106, 0.16);
+  color: var(--red-soft);
+}

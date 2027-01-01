@@ -17,11 +17,12 @@ const TIMER_CHOICES = [0, 60, 120, 180, 240, 300]
 const LEVELS = [0, 0.6, 1]
 const EDGE_LEVELS = [0, 0.5, 0.8]
 
-const POINT_RULES: Array<{ key: keyof ScoreRules; title: string; hint: string }> = [
+const POINT_RULES: Array<{ key: keyof ScoreRules; title: string; hint: string; minus?: boolean }> = [
   { key: 'voteCorrect', title: 'ptVoteCorrect', hint: 'ptVoteCorrectHint' },
   { key: 'imposterSurvive', title: 'ptImposterSurvive', hint: 'ptImposterSurviveHint' },
   { key: 'imposterGuess', title: 'ptImposterGuess', hint: 'ptImposterGuessHint' },
   { key: 'clockSurvived', title: 'ptClockSurvived', hint: 'ptClockSurvivedHint' },
+  { key: 'civilianEjected', title: 'ptCivilianEjected', hint: 'ptCivilianEjectedHint', minus: true },
   { key: 'civilianWin', title: 'ptCivilianWin', hint: 'ptCivilianWinHint' },
   { key: 'imposterWin', title: 'ptImposterWin', hint: 'ptImposterWinHint' },
 ]
@@ -230,6 +231,7 @@ export function SettingsScreen({
               title={t(rule.title as never)}
               description={t(rule.hint as never)}
               offLabel={t('off')}
+              prefix={rule.minus ? '−' : ''}
             />
           ))}
         </div>

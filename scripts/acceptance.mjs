@@ -349,6 +349,48 @@ check(
   JSON.stringify(legacyOn.stored),
 )
 
+// --------------------------------------------------------------- the penalty
+
+section('Unschuldig rausgewaehlt')
+{
+  // Drei am Tisch, alle Stimmen auf eine Zivilistin: die Runde endet sofort,
+  // und wer zu Unrecht fliegt, geht mit einem Punkt weniger heim.
+  const owner = await post('/api/room', { op: 'create', name: 'Abzug', lang: 'de' })
+  const seats = [owner]
+  for (const name of ['Vera', 'Willi']) {
+    seats.push(await post('/api/room', { op: 'join', code: owner.code, name }))
+  }
+  const defaults = (await snapshot(owner)).settings
+  check('ein neuer Raum zieht den Punkt ab', defaults.points.civilianEjected === 1)
+  await act(owner, { type: 'settings', settings: { ...defaults, rounds: 1 } })
+  await act(owner, { type: 'start' })
+  const hands = []
+  for (const p of seats) hands.push({ seat: p, round: (await snapshot(p)).round })
+  const victim = hands.find((h) => !h.round.imposter).seat
+  const culprit = hands.find((h) => h.round.imposter).seat
+  const bystander = seats.find((p) => p !== victim && p !== culprit)
+  for (const p of seats) await act(p, { type: 'ready' })
+  await act(owner, { type: 'toVote' })
+  let table
+  for (const p of seats) {
+    // Niemand tippt auf den Imposter, damit kein Treffer den Abzug verdeckt.
+    const targetId = p === victim ? bystander.playerId : victim.playerId
+    table = await act(p, { type: 'vote', targetId })
+  }
+  check('die Zivilistin fliegt', table.round.ejectedWasImposter === false, JSON.stringify(table.round))
+  table = await act(owner, { type: 'resolve' })
+  const scoreOf = (seat) => table.players.find((p) => p.id === seat.playerId).score
+  check('die Runde geht an den Imposter', table.round.outcome === 'imposters')
+  check('wer unschuldig fliegt, steht bei minus eins', scoreOf(victim) === -1, String(scoreOf(victim)))
+  check('wer sie hinausgewaehlt hat, verliert nichts', scoreOf(bystander) === 0, String(scoreOf(bystander)))
+  check('der Imposter bekommt sein Ueberleben', scoreOf(culprit) === 1, String(scoreOf(culprit)))
+  check(
+    'die Rundenwertung fuehrt den Abzug',
+    table.round.earned?.[victim.playerId] === -1,
+    JSON.stringify(table.round.earned),
+  )
+}
+
 // --------------------------------------------------------------- the clock
 
 section('Rundenuhr')
